@@ -2,7 +2,7 @@
 
 > **Source de vérité canonique.** Ce document définit le format Hyperfocale — un standard de **séries photo pour le web**, portable entre SSG (Astro, Next.js, Hugo, 11ty...), vaults Obsidian, et CMS headless (Strapi, Sanity, Payload...). Le travail qui précède la publication — projets, originaux, sélection — relève d'**Hyperfocus** ([`spec-hyperfocus.md`](https://github.com/izo/hyperfocus/blob/main/spec-hyperfocus.md)), qui découle de cette spec. Toute évolution du format doit être proposée d'abord ici, dans ce dépôt.
 
-**Version** : 2.19-draft
+**Version** : 2.20-draft
 **Statut** : spécification active — source de vérité canonique
 **Dernière révision** : 2026-12-27
 
@@ -12,7 +12,7 @@
 |----------------|-------|------|------------|
 | Plugin Astro `@regrets/hyperfocale` | https://github.com/izo/hyperfocale-astro-plugins | Adaptateur Astro (couche 2) et outils d'ingestion (couche 4) | ✅ Conforme v2.16 sur le contrat §2.0 — v0.25.1 publiée sur npm (0.25.0 le 2026-10-25) (pagination sous `page/`, tri, sous-séries à travers rangement et section : [plugin#144](https://github.com/izo/hyperfocale-astro-plugins/pull/144)) ; preset `project` retiré |
 | Site `mathieu-drouet.com` | https://github.com/izo/mdr-monorepo | Consommateur grandeur nature (Astro) et **premier pipeline d'ingestion** (couche 4, via le plugin) | ⚠️ Couche 4 conforme v2.11 (plugin `^0.24.0`, projection publiable) ; couche data largement refermée depuis le passage au plugin — il reste le tri et le `.tif` assumé (§0.5, [mdr#331](https://github.com/izo/mdr-monorepo/issues/331) ; anciens écarts [#307](https://github.com/izo/mdr-monorepo/issues/307), [#308](https://github.com/izo/mdr-monorepo/issues/308)) |
-| Site `laurenceguenoun.com` | https://github.com/izo/laurenceguenoun | Consommateur en **couche data seule** (Astro) | ✅ Conforme v2.8, inchangé en v2.11 (`embeds[]` §1.11 depuis le 2026-08-12) — plugin 0.19.0, deux écarts assumés |
+| Site `laurenceguenoun.com` | https://github.com/izo/laurenceguenoun | Consommateur en **couche data seule** (Astro) | ✅ Conforme v2.8 au relevé de la 0.19.0 (`embeds[]` §1.11 depuis le 2026-08-12), deux écarts assumés — plugin `^0.25.0` sur `main@a42f6a0` (2026-12-27) ; conformité non revérifiée depuis |
 | Hyperfocale CMS | https://github.com/izo/hyperfocale-cms | Éditeur Swift (CLI, macOS, iOS) : lecture tolérante, écriture stricte | ⚠️ Vise v2.12 hors couche 4 ; écriture pour une source distante et dossier Dropbox / iCloud en place, canal GitHub retiré (24 oct.) — **retrait ni compilé ni testé**, jamais essayé sur un vrai `MDR Content/` ni sur appareil ([cms#77](https://github.com/izo/hyperfocale-cms/issues/77), [#78](https://github.com/izo/hyperfocale-cms/issues/78)) |
 | Exporter Lightroom | https://github.com/izo/hyperfocale-exporter-app | Source de contenu : LR → format Hyperfocale | ⚠️ Conforme v2.1 — correctifs RAW (§1.9) et date (§2.7) fusionnés le 2026-10-20 ([exporter-app#98](https://github.com/izo/hyperfocale-exporter-app/pull/98)), slug pur fusionné le 2026-10-25 ([#102](https://github.com/izo/hyperfocale-exporter-app/pull/102)), tous **non compilés** ; date sans saisie manuelle ([#101](https://github.com/izo/hyperfocale-exporter-app/issues/101)) |
 | hyperfocale-vault | https://github.com/izo/hyperfocale-vault | Gestion de projets photo macOS : producteur du dossier de travail (G.12, repris par Hyperfocus) et export vers une série | ✅ Vise v2.11 (ADR-034) — vérifié contre §0 et G.12, pas contre les fixtures ; **non conforme à Hyperfocus** (pas de `type: project`, quatre statuts sur sept, ni `next`, ni journal, ni `inbox/`) |
@@ -29,7 +29,7 @@ Les numéros sont ceux des sections : `§4.10` est la section 4.10 de la couche 
 - [§0 — Spec générique : qu'est-ce qu'un contenu Hyperfocale ?](#0--spec-générique--quest-ce-quun-contenu-hyperfocale-)
 - [§0.5 — État des implémentations de référence](#05--état-des-implémentations-de-référence)
 - [Philosophie](#philosophie) · [Architecture en couches](#architecture-en-couches)
-- [Couche 1 — Format de contenu](#couche-1--format-de-contenu) : §1.1 série · §1.2 structure filesystem · §1.3 frontmatter · §1.4 exemple · §1.5 mode distant · §1.6 règles métier · §1.7 ajout · §1.8 conteneur · §1.9 documents joints · §1.10 page de section · §1.11 contenus embarqués · §1.12 modèle de confiance
+- [Couche 1 — Format de contenu](#couche-1--format-de-contenu) : §1.1 série · §1.2 structure filesystem · §1.3 frontmatter · §1.4 exemple · §1.5 mode distant · §1.6 règles métier · §1.7 ajout · §1.8 conteneur · §1.9 documents joints · §1.10 page de section · §1.11 contenus embarqués · §1.12 modèle de confiance · §1.13 racines du corpus · §1.14 pages
 - [Couche 2 — Adaptateurs plateforme](#couche-2--adaptateurs-plateforme) : §2.0 contrat · §2.1 Astro · §2.2 Next.js · §2.3 Hugo · §2.4 11ty · §2.5 Obsidian · §2.6 CMS headless · §2.7 Exporter Lightroom
 - [Couche 3 — Composants UI](#couche-3--composants-ui) : §3.1 vocabulaire · §3.2 types partagés · §3.3 interactions
 - [Couche 4 — Ingestion : sources, snapshots et publication](#couche-4--ingestion--sources-snapshots-et-publication) : §4.0 trois contrats · §4.1 chemins · §4.2 exclusions · §4.3 classification · §4.4 hash · §4.5 ContentSnapshot · §4.6 identifiant · §4.7 ContentChangeSet · §4.8 ProviderCapabilities · §4.9 PublicationState · §4.10 diagnostics · §4.11 garde · §4.12 fixtures · §4.13 exemples
@@ -137,6 +137,8 @@ Ces règles s'appliquent quel que soit l'adaptateur ou la plateforme :
 | **Contenu exécutable** | Pas de `index.mdx` : seul `index.md` porte une série. Le HTML rendu depuis le body est assaini (§1.12) |
 | **URLs de contenu** | Un champ d'URL n'admet que `http:`, `https:`, un chemin absolu au site ou un chemin relatif : `javascript:`, `data:`, `file:` et tout autre schéma sont refusés (§1.12) |
 | **Données de retour** | Un dossier `_responses/` à la racine du corpus porte ce que des visiteurs ont renvoyé (réponses à un sondage, G.13), pas du contenu : ni série, ni média, jamais rendu ni copié dans une sortie de build (§1.12, §4.2) |
+| **Dossiers non publiés** *(v2.20)* | Un dossier dont le nom commence par `_`, à toute profondeur, ainsi que `node_modules` et `__MACOSX`, ne sont jamais lus comme contenu ni publiés (§1.2, §4.2) |
+| **Racines du corpus** *(v2.20)* | Un corpus PEUT dire, dans `hyperfocale.json` à sa racine, où vivent ses séries et ses pages ; un outil qui écrit ne crée alors rien ailleurs (§1.13) |
 
 ### Ce que n'est PAS le format
 
@@ -158,6 +160,7 @@ Toute implémentation (adaptateur, script, outil) qui lit du contenu Hyperfocale
 7. Ne jamais échouer sur un fichier de type inconnu dans `media/`
 8. Ne pas traiter comme une série un `index.md` déclarant `type: section` — c'est un rangement, pas un contenu (§1.10)
 9. Ne rendre en lien ou en ressource (`href`, `src`) qu'une URL de forme admise : le contenu d'un corpus partagé n'est pas fiable (§1.12)
+10. Ne pas lire comme contenu un dossier dont le nom commence par `_`, ni `node_modules`, ni `__MACOSX` *(v2.20, §1.2)*
 
 ---
 
@@ -165,7 +168,7 @@ Toute implémentation (adaptateur, script, outil) qui lit du contenu Hyperfocale
 
 Section informative — un audit de conformité des implémentations connues, mis à jour à chaque révision majeure de la spec. **Dernière mise à jour de cette section : 2026-10-30** (relevé des versions : plugin `0.25.1` publié sur npm, `mdr-monorepo` en `^0.24.0`) ; les lignes *Livraison* et *Données de retour* des fiches du plugin et de `mathieu-drouet.com` datent du 2026-11-18 (2.18) ; la date de révision du **format** est celle de l'en-tête, et une mise à jour de §0.5 seule ne la change pas. Chaque fiche porte la date et le commit de son relevé : un chiffre sans date ni commit est un défaut de cette section.
 
-**Décision du propriétaire du 2026-12-27.** La v1 de l'écosystème prend **iCloud Drive** comme source éditoriale. Dropbox reste dans la spec et vient ensuite, chaque site fournissant sa propre application Dropbox ; WebDAV et kDrive sont décrits (§4.13). Aucun provider ne devient normatif. **Aucune implémentation n'est déclarée conforme à la 2.19** : le plugin et les sites sont en cours de modification, et les fiches ci-dessous gardent la date de leur relevé.
+**Décision du propriétaire du 2026-12-27.** La v1 de l'écosystème prend **iCloud Drive** comme source éditoriale. Dropbox reste dans la spec et vient ensuite, chaque site fournissant sa propre application Dropbox ; WebDAV et kDrive sont décrits (§4.13). Aucun provider ne devient normatif. **Aucune implémentation n'est déclarée conforme à la 2.19 ni à la 2.20** (racines du corpus, dossiers en `_`) : le plugin et les sites sont en cours de modification, et les fiches ci-dessous gardent la date de leur relevé.
 
 ### Plugin Astro `@regrets/hyperfocale` (v0.25.1, publiée sur npm ; 0.25.0 le 2026-10-25)
 
@@ -286,7 +289,7 @@ Les dix profils hors noyau de l'annexe (onze avec `series`) sont couverts depuis
 
 ### Site `laurenceguenoun.com`
 
-**Conformité** : ✅ Conforme v2.8 (mise en conformité du 2026-08-23), inchangée en v2.11 — ni ingestion, ni originaux, ni dossier de travail. Plugin **0.19.0** (2026-10-20, HTML identique à l'octet) en **couche data seule** : `baseSeriesSchema` et helpers, `injectRoutes: false`, `theme: 'none'`, pages et design entièrement maison.
+**Conformité** : ✅ Conforme v2.8 (mise en conformité du 2026-08-23), inchangée en v2.11 — ni ingestion au sens de la couche 4, ni originaux, ni dossier de travail. Plugin en **couche data seule** : `baseSeriesSchema` et helpers, `injectRoutes: false`, `theme: 'none'`, pages et design entièrement maison. Sur `main@a42f6a0`, le 2026-12-27, `package.json` déclare `@regrets/hyperfocale` en `^0.25.0` (relevé de cette seule ligne) ; le tableau ci-dessous date de la **0.19.0** (2026-10-20, HTML identique à l'octet). La lecture du contenu depuis iCloud Drive n'est pas fusionnée ([laurenceguenoun#27](https://github.com/izo/laurenceguenoun/pull/27), ouverte).
 
 | Obligation | Statut | Note |
 |------------|--------|------|
@@ -469,10 +472,19 @@ Les segments situés **au-dessus** du dossier de série sont des **sections de r
 |---------|-----------|
 | Section de rangement | Dossier **sans** `index.md` propre. Profondeur libre. N'est pas un contenu : pas de slug, pas de frontmatter, absente de tout listing. |
 | `<slug>` | Le **dernier** segment du chemin. Suit la regex §1.2. Les segments de rangement ne font pas partie du slug. |
-| Découverte | Un adaptateur DOIT découvrir les séries par **parcours récursif** de `<content-root>` — tout dossier portant un `index.md` est un contenu. Un listing du seul premier niveau est non conforme. |
+| Découverte | Un adaptateur DOIT découvrir les séries par **parcours récursif** de `<content-root>` — tout dossier portant un `index.md` est un contenu, hors les dossiers non publiés (*Noms de dossier*, ci-dessous). Un listing du seul premier niveau est non conforme. |
 | Identité | Le chemin relatif à `<content-root>` est la clé de routage. Le slug seul PEUT ne pas être unique dans le corpus (deux sections peuvent porter un `bretagne-2024/`) ; c'est le chemin qui l'est. |
 
 > **Rangement ≠ imbrication.** La limite d'un seul niveau posée en §1.8 porte sur l'**imbrication** — une série à l'intérieur d'une série — et non sur la profondeur de rangement. Le critère est mécanique et unique : **un dossier parent qui est une série — il porte un `index.md` sans `type: section`, §1.10 — est un conteneur** (§1.8, un seul niveau) ; **un dossier parent sans `index.md` est une section de rangement** (profondeur libre), et une page de section (`type: section`) range sans contenir : elle est **transparente**, comme un rangement (§1.8, *parent d'une série*).
+
+#### Noms de dossier *(introduit v2.20)*
+
+| Règle | Description |
+|-------|-------------|
+| Segments de rangement | Le dernier segment d'une série est son slug (ci-dessus). Les segments de rangement entrent eux aussi dans son URL (§1.6) : ils DEVRAIENT s'écrire de la même façon. L'ingestion signale un segment qui porte autre chose que `a-z`, `0-9` et `-` sous une racine `series` (`segment-invalid`, §4.10) — un avertissement, car bloquer casserait des corpus existants. |
+| Dossiers non publiés | Un **dossier** dont le nom commence par `_`, à toute profondeur, est à l'auteur : modèles, brouillons, rebuts. Ni lui ni ce qu'il contient n'est lu comme contenu ou publié (§4.2), sans configuration et sans qu'aucune la lève. Même règle pour les dossiers `node_modules` et `__MACOSX`. La règle porte sur les dossiers, pas sur les fichiers, et sur les seuls segments relatifs à la racine du corpus : un corpus rangé dans `_contenus/` reste entier. |
+| Noms réservés | `media` (§1.2), `page` (§1.6), tout nom en `_`, et ceux que le corpus ajoute dans `reserved` (§1.13). Un outil qui écrit NE DOIT PAS donner un de ces noms à une série, une rubrique ou un rangement qu'il crée : il suffixe (`media-2`, puis `media-3`…), en comparant après minuscule simple (§4.1). Il ne crée pas de nom en `_` pour du contenu. |
+| Écrire dans un rangement | Un outil qui crée une série DOIT proposer, comme emplacements, les rangements qui contiennent déjà des séries, au même titre que les rubriques (§1.10). |
 
 #### Variante : médias externes
 
@@ -744,7 +756,7 @@ Le `<prefix>` est configurable par l'adaptateur (défaut recommandé : `series`)
 |-------|-------------|
 | Identité *(v2.13)* | Une route se construit sur le chemin, jamais sur le slug seul, qui PEUT ne pas être unique (§1.2) : `concerts/bretagne-2024/` et `festivals/bretagne-2024/` ont deux routes distinctes. |
 | Pagination *(v2.13)* | La page 1 est la route de la série elle-même ; `/page/1/` n'est pas une route (un adaptateur PEUT la rediriger). Le segment `page` sépare la pagination des sous-séries (§1.8), dont le slug peut être un nombre : `/<conteneur>/2/` est une sous-série, `/<conteneur>/page/2/` la page 2 de la galerie du conteneur. |
-| Segment réservé *(v2.13)* | Un dossier nommé `page` situé directement dans un dossier de série est réservé : une série rangée sous `<série>/page/2/` aurait la route de la page 2 de `<série>`. Un outil qui lint DEVRAIT le signaler (Annexe A). |
+| Segment réservé *(v2.13)* | Un dossier nommé `page` situé directement dans un dossier de série est réservé : une série rangée sous `<série>/page/2/` aurait la route de la page 2 de `<série>`. Un outil qui lint DEVRAIT le signaler (Annexe A). Un outil qui écrit ne crée de dossier `page` nulle part (§1.2, *Noms réservés*, v2.20). |
 | Fixtures *(v2.17)* | `fixtures/format/` : tri des séries (`sort-series.json`), parent d'une série (`series-parent.json`, §1.8) et résolution des routes (`routes.json`). Elles sont normatives au même titre que ce texte. |
 | Ancienne forme | Jusqu'à la v2.12, la pagination s'écrivait `/<prefix>/<slug>/<page>/`. Un adaptateur qui l'a servie DEVRAIT rediriger une telle URL vers `/<prefix>/<chemin>/page/<n>/` quand aucune série n'occupe ce chemin. |
 
@@ -981,6 +993,7 @@ Le champ `type` est **réservé** au niveau du core. Son absence vaut `type: ser
 | Discriminant explicite | La distinction série / section se lit **uniquement** dans `type`. Un adaptateur ne DOIT jamais la deviner (par l'absence de `date`, par la présence de sous-dossiers, ou autrement) : dans une collection où `date` est requise (§1.3), une série sans `date` reste une série invalide. |
 | Pas de contenu direct | Les contenus d'une section vivent dans ses sous-dossiers. Une section ne « contient » rien au sens de §1.8 : elle ne les regroupe pas éditorialement, elle les range. |
 | Imbrication | Une section PEUT contenir d'autres sections. Contrairement à §1.8, la profondeur n'est pas limitée : ce sont des dossiers de classement, pas des contenus. |
+| Rubrique vide *(v2.20)* | Une page de section sous laquelle aucune série n'existe encore est permise. Un site PEUT ne pas la rendre ; il NE DOIT alors pas créer de lien vers elle. |
 | Robustesse | Un adaptateur qui n'implémente pas §1.10 DOIT **ignorer** un `index.md` portant `type: section` — sans erreur, et sans tenter de le valider comme série (validation qui échouerait sur `date`). |
 
 #### Distinction avec la série conteneur (§1.8)
@@ -1084,7 +1097,7 @@ Cette section réunit les règles de la couche 1. Celles de la couche 4 sont en 
 
 | Règle | Description |
 |-------|-------------|
-| `index.mdx` interdit | Seul `index.md` (et ses variantes `index.<lang>.md`, Annexe F) porte une série. Un fichier MDX est du JavaScript exécuté au build : qui peut écrire dans le dossier source exécuterait du code dans la chaîne de publication. Un lecteur NE DOIT PAS compiler, évaluer ni importer un fichier `index.mdx` ou `index.<lang>.mdx` d'un corpus ; un outil d'ingestion le refuse (`index-mdx-forbidden`, §4.10, qui vaut pour toute racine de validation) ; un outil qui écrit (CMS, exporter) NE DOIT PAS en créer. La compatibilité MDX par plateforme, admise jusqu'à la v2.16, disparaît : un site MDX lit son contenu en Markdown. |
+| `index.mdx` interdit | Seul `index.md` (et ses variantes `index.<lang>.md`, Annexe F) porte une série. Un fichier MDX est du JavaScript exécuté au build : qui peut écrire dans le dossier source exécuterait du code dans la chaîne de publication. Un lecteur NE DOIT PAS compiler, évaluer ni importer un fichier `index.mdx` ou `index.<lang>.mdx` d'un corpus ; un outil d'ingestion le refuse (`index-mdx-forbidden`, §4.10, qui vaut pour toute racine de validation — et, avec des racines déclarées, pour tout fichier publié *(v2.20)*) ; un outil qui écrit (CMS, exporter) NE DOIT PAS en créer. La compatibilité MDX par plateforme, admise jusqu'à la v2.16, disparaît : un site MDX lit son contenu en Markdown. |
 | Rendu du body assaini | Le HTML produit à partir du body — qu'il vienne du Markdown ou du HTML brut que le moteur laisse passer — DOIT être assaini : le rendu retire les éléments exécutables ou qui changent le document (`script`, `iframe`, `object`, `embed`, `style`, `link`, `meta`, `base`, `form`), tout attribut d'événement (`on…`), et tout attribut `href`, `src`, `srcset`, `action`, `formaction`, `poster` ou `xlink:href` dont la valeur n'a pas une forme admise (*Schémas d'URL*, ci-dessous). Un adaptateur PEUT à la place désactiver le HTML brut de son moteur Markdown, pourvu que les liens et images qui restent suivent la même liste blanche. |
 | Données injectées | Toute donnée de contenu insérée dans une page — titre, description, JSON-LD, attribut, champ de profil — est échappée selon son contexte : une chaîne qui contient `</script>` ne ferme pas le script qui la porte. |
 
@@ -1177,6 +1190,74 @@ Un site peut recueillir ce que ses visiteurs lui renvoient — aujourd'hui, la r
 
 ---
 
+### 1.13 — Racines du corpus *(introduit v2.20)*
+
+Rien dans les sections qui précèdent ne dit **où** un site lit ses séries : `galleries/` chez l'un, `archives/` et `portfolio/` chez l'autre. Un outil qui écrit devait le deviner, et une série posée au mauvais endroit était copiée sans être rendue nulle part. Le corpus le déclare lui-même, dans un fichier **`hyperfocale.json`** posé à sa racine :
+
+```json
+{
+  "version": 1,
+  "roots": [
+    { "path": "galleries", "kind": "series" },
+    { "path": "pages", "kind": "pages" }
+  ],
+  "reserved": ["bio", "contact"]
+}
+```
+
+| Champ | Requis | Règle |
+|-------|--------|-------|
+| `version` | oui | Le nombre `1`. |
+| `roots` | oui | Tableau **non vide** d'objets `{ path, kind }`. |
+| `roots[].path` | oui | Chemin relatif POSIX d'un dossier du corpus, conforme à §4.1 après normalisation NFC. Sont refusés : un chemin vide ou absolu, un segment `..`, un segment qui commence par `.` ou `_`. À `path` égal, la première racine déclarée l'emporte. Le chemin se compare octet à octet, casse comprise. Le dossier PEUT ne pas exister encore : un site neuf déclare ses racines avant sa première série. |
+| `roots[].kind` | oui | `series`, `pages` ou `other` (ci-dessous). |
+| `reserved` | non | Tableau de chaînes : noms de dossier que ce site interdit (ses propres routes), en plus de ceux de §1.2. `null` vaut absent. |
+
+Les clés inconnues sont ignorées, à tout niveau.
+
+| `kind` | Ce que la racine porte |
+|--------|------------------------|
+| `series` | Des séries, des rubriques (§1.10) et des rangements (§1.2). La seule où un outil crée une série ou une rubrique. |
+| `pages` | Des fichiers `.md`, ni séries ni rubriques (§1.14). |
+| `other` | Des fichiers que le site lit pour son propre usage : publiés sans que leur format soit jugé — les contrôles de sécurité de §4.10 s'appliquent —, et un outil n'y crée rien. |
+
+Des racines peuvent s'imbriquer : un fichier appartient à la plus longue qui le contient.
+
+#### Lecture du fichier
+
+| Cas | Conduite |
+|-----|----------|
+| Absent | Comportement antérieur à la 2.20 : le corpus ne déclare rien. Un consommateur PEUT avoir ses propres racines par défaut, de la même forme ; elles valent tant que le fichier n'est pas là. |
+| Présent et valide | Il fait la déclaration, à la place des racines par défaut du consommateur. |
+| Invalide | JSON illisible (au sens des bornes de §1.12 : UTF-8, 1 Mio, profondeur 32, BOM ignoré) ou racine qui n'est pas un objet, `version` autre que `1`, `roots` absent ou vide, racine sans `path` ou `kind` admis, `reserved` qui n'est pas un tableau de chaînes : erreur **`roots-invalid`** (§4.10). **Jamais de repli silencieux** — ni sur les valeurs par défaut d'un consommateur, ni sur l'absence de racines. Un outil qui écrit ne crée alors ni série ni rubrique, et le dit. |
+
+- Seul le fichier de la **racine du corpus**, au nom exact `hyperfocale.json`, compte ; ailleurs, c'est un fichier ordinaire.
+- C'est une entrée ordinaire du snapshot (`other`, §4.3), publiée comme les autres : une liste blanche d'extensions (§4.2) ou un contrôle des fichiers publiables DOIT l'admettre.
+- Il vaut pour les outils qui écrivent et ceux qui ingèrent. Un adaptateur n'est pas tenu de le lire : il lit la collection qu'on lui désigne (§2.0).
+
+#### Écrire dans un corpus
+
+| Situation | Règle |
+|-----------|-------|
+| Racines déclarées | Un outil NE DOIT PAS créer de série ni de rubrique hors d'une racine `series`. S'il y en a plusieurs, il **demande laquelle** ; il ne choisit pas en silence. S'il n'y en a aucune, il n'en crée pas. |
+| Aucune déclaration | Si toutes les séries existantes partagent un même premier dossier, et que ce dossier ne porte pas d'`index.md`, un outil DOIT créer sous lui. Sinon rien n'est imposé. |
+
+#### Publier
+
+Avec des racines déclarées, chaque fichier index (§4.10) situé hors de toutes est signalé par **`entry-outside-roots`** (avertissement). **Son dossier n'est pas publié**, ni ce qu'il contient, sauf les fichiers qui appartiennent à une racine déclarée ; **tout le reste l'est**, et le rapport nomme ce qui est écarté. Un fichier index à la racine du corpus n'emporte que les siens — les fichiers index, `media/` et `images.json` de cette racine —, jamais le corpus. Hors racines, un dossier sans fichier index reste copié sans que son format soit validé, comme auparavant ; les contrôles de sécurité de §4.10 s'y appliquent, comme à tout ce qui est publié. Un dossier déjà publié qui sort des racines apparaît en suppression au diff suivant, sous la garde de §4.11.
+
+### 1.14 — Pages *(introduit v2.20)*
+
+Une **page** est un fichier `.md` d'une racine `pages` (§1.13) : la biographie, le contact, les mentions légales. Ce n'est **ni une série ni une rubrique** : un fichier par page, pas de `date` requise, pas de galerie, absente de tout listing de séries. Un `index.md` posé là est une page comme une autre : les règles de format de la série ne s'y appliquent pas. Les contrôles de sécurité, eux, s'appliquent comme à tout ce qui est publié, à **tout fichier `.md`** de la racine, index ou non (§4.10, *Contrôles de sécurité*).
+
+| Règle | Description |
+|-------|-------------|
+| Contenu | Frontmatter et body Markdown. Le format ne fixe aucun champ : un site déclare ceux qu'il exige (`title`, `slug`…), ainsi que son nommage des langues (Annexe F). |
+| Sûreté | Une page est du Markdown, jamais du MDX : un adaptateur NE DOIT PAS compiler un `.mdx` d'un corpus, et le HTML rendu est assaini (§1.12). |
+| Outils | Un éditeur qui n'édite pas les pages les laisse intactes, et ne les compte pas parmi les séries. |
+
+---
+
 ## Couche 2 — Adaptateurs plateforme
 
 Un adaptateur est une implémentation du format Hyperfocale pour une plateforme donnée. Chaque adaptateur DOIT respecter le contrat ci-dessous.
@@ -1203,6 +1284,7 @@ Tout adaptateur Hyperfocale **DOIT** :
 | Exposer le body | Rendre le Markdown du body en HTML **assaini** (§1.12) — *conformité v2.17* |
 | Refuser le contenu exécutable | Ne jamais compiler, évaluer ni importer un fichier `index.mdx` d'un corpus (§1.12) — *conformité v2.17* |
 | Ne pas publier les données de retour | Ne jamais lire comme contenu, rendre ni copier dans une sortie de build le dossier `_responses/` de la racine du corpus (§1.12) — *conformité v2.18* |
+| Ne pas publier les dossiers réservés | Ne jamais lire comme contenu, rendre ni copier dans une sortie de build un dossier dont le nom commence par `_`, ni `node_modules`, ni `__MACOSX`, à toute profondeur (§1.2) — *conformité v2.20* |
 
 Tout adaptateur **PEUT** :
 
@@ -1963,10 +2045,14 @@ Certains fichiers n'entrent jamais dans un snapshot, et leur présence n'est jam
 
 - tout chemin dont **un segment** commence par `.` — `.DS_Store`, `.git/`, `.dropbox`, `._01.jpg`, `.gitkeep` ;
 - les noms de base `Thumbs.db`, `desktop.ini` et `Icon\r` (`Icon` suivi de U+000D), comparés exactement, casse comprise ;
+- tout chemin dont **un dossier** — un segment autre que le dernier — commence par `_` *(v2.20)* — `_todo/`, `_modele-serie/`, `series/_brouillon/` ; un fichier `_note.md` n'est pas concerné ;
+- tout chemin dont un dossier s'appelle exactement `node_modules` ou `__MACOSX` *(v2.20, recommandé seulement auparavant)* ;
 - tout chemin dont le **premier segment** est `_responses` *(v2.18)* — le dossier réservé aux données de retour, à la racine du corpus (voir *Données de retour*, ci-dessous) ;
-- un consommateur PEUT ajouter ses propres exclusions (`_todo/`, `_drafts/`…). Elles modifient le contenu du snapshot : il DEVRAIT les documenter.
+- un consommateur PEUT ajouter ses propres exclusions (`drafts/`, `TODO.md`…). Elles modifient le contenu du snapshot : il DEVRAIT les documenter.
 
-**Exclusions recommandées** *(v2.17)*. La racine d'un corpus n'est pas toujours un corpus : un dossier `node_modules/`, une `Library/` ou une archive posés sous la racine deviendraient des entrées `other`, toutes lues, hachées (§4.4) et publiées. Un consommateur DEVRAIT, sauf besoin documenté, exclure : tout segment `node_modules` ou `__MACOSX`, les fichiers `*.tmp`, `*.part` et `~$*` (verrous et fichiers temporaires d'éditeurs), et limiter les entrées `other` **hors** `media/` — que ni un adaptateur ni la validation ne lisent — à une liste blanche d'extensions qu'il documente. Ces exclusions sont les siennes : elles modifient le contenu du snapshot, donc son `id`, et ne font l'objet d'aucune fixture.
+Seuls comptent les segments **relatifs à la racine du corpus** : le nom du dossier qui le contient ne l'exclut pas.
+
+**Exclusions recommandées** *(v2.17)*. La racine d'un corpus n'est pas toujours un corpus : un dossier `Library/` ou une archive posés sous la racine deviendraient des entrées `other`, toutes lues, hachées (§4.4) et publiées. Un consommateur DEVRAIT, sauf besoin documenté, exclure : les fichiers `*.tmp`, `*.part` et `~$*` (verrous et fichiers temporaires d'éditeurs), et limiter les entrées `other` **hors** `media/` — que ni un adaptateur ni la validation ne lisent — à une liste blanche d'extensions qu'il documente. Ces exclusions sont les siennes : elles modifient le contenu du snapshot, donc son `id`, et ne font l'objet d'aucune fixture.
 
 Un provider filesystem traduit le marqueur iCloud `.<nom>.icloud` en `<nom>` **avant** d'appliquer ces exclusions (§4.8, *Dossier synchronisé*) *(v2.19)*.
 
@@ -1979,8 +2065,8 @@ Un corpus va de la source vers la publication. Certaines données font le chemin
 | Règle | Description |
 |---|---|
 | Exclusion par défaut | Tout chemin dont le premier segment est `_responses` est exclu, au même rang que les segments commençant par `.` : ce n'est ni une exclusion recommandée ni une exclusion du consommateur, et aucune configuration ne la lève. Rien de ce dossier n'entre dans un snapshot, donc ni dans `publishable()` (§4.11), ni dans un diff, ni dans une publication ; sa présence n'est jamais une erreur et ne produit aucun diagnostic. |
-| Racine seulement | Seul le **premier segment** du chemin compte, relativement à la racine du corpus — celle du snapshot, non une racine de validation (§4.10). `a/_responses/x` et `series/bretagne-2024/_responses/poll.json` ne sont pas exclus : ce sont des entrées ordinaires. Un dossier réservé à tout niveau aurait retiré du snapshot, sans diagnostic, un dossier de série ou de rangement qui porterait ce nom. |
-| Nom exact, casse ignorée | Le segment entier se compare à `_responses` après **minuscule simple** (§4.1) : `_Responses` et `_RESPONSES` sont exclus, `_responsesX`, `_responses-2025` et `responses` ne le sont pas. La casse est ignorée — à la différence de `Thumbs.db` — parce que l'erreur coûte ici une fuite : sur une source insensible à la casse (Dropbox, APFS), une écriture vers `_responses/…` atterrit dans un dossier `_Responses` déjà créé à la main, et une comparaison exacte publierait les réponses qu'il contient. |
+| Racine seulement | Le dossier de retour est le `_responses/` du **premier segment** du chemin, relativement à la racine du corpus — celle du snapshot, non une racine de validation (§4.10). Un `_responses` plus bas (`series/bretagne-2024/_responses/poll.json`) n'est pas un dossier de retour : un outil n'y écrit pas, et il est exclu comme tout dossier en `_` *(v2.20)*. |
+| Nom exact, casse ignorée | Le segment entier se compare à `_responses` après **minuscule simple** (§4.1) : `_Responses` et `_RESPONSES` sont le dossier de retour ; `_responsesX` et `_responses-2025` ne le sont pas (exclus néanmoins, comme tout dossier en `_`), et `responses` est un dossier ordinaire. La casse est ignorée — à la différence de `Thumbs.db` — parce que l'erreur coûte ici une fuite : sur une source insensible à la casse (Dropbox, APFS), une écriture vers `_responses/…` atterrit dans un dossier `_Responses` déjà créé à la main, et une comparaison exacte publierait les réponses qu'il contient. |
 | Emplacement d'une réponse | La réponse au sondage d'une série se dépose à `_responses/<chemin de la série>/poll.json`, où `<chemin de la série>` est le chemin du dossier de la série relatif à la racine du corpus (§1.2) : `_responses/series/bretagne-2024/poll.json`. Son contenu est le document de réponse v1 (G.13). Un outil PEUT déposer à côté un rendu lisible, `poll.md`, que rien ne relit : `poll.json` fait foi. Tout autre nom sous `_responses/` est réservé aux versions futures de cette spec ; un outil n'en crée pas, et un lecteur ignore ceux qu'il ne connaît pas. |
 | Écriture bornée | Un outil qui dépose des retours n'écrit dans la source **que sous `_responses/`**. Il n'écrit **jamais dans une série** : ni fichier voisin d'`index.md`, ni champ de frontmatter, ni `media/`. Un éditeur (CMS, exporter), lui, écrit des séries : ce n'est pas un retour, et il n'écrit pas sous `_responses/`. |
 | Écriture atomique | Quand le provider le permet, une réponse s'écrit de façon atomique — fichier temporaire puis renommage sur un filesystem, téléversement en remplacement par une API — pour qu'aucun lecteur ne voie un `poll.json` à moitié écrit. Un nom temporaire reste sous `_responses/`. Un nouvel envoi remplace le fichier ; il n'y a pas d'historique. |
@@ -1988,7 +2074,7 @@ Un corpus va de la source vers la publication. Certaines données font le chemin
 | Pas un changement de la source | Une écriture sous `_responses/` ne change pas le corpus (§4.8, *Écriture de retour*). |
 | Pas au runtime | L'enregistrement d'une réponse par le serveur ne contacte pas le provider (invariant 2 de §4.0) : le serveur garde la réponse dans un stockage à lui, privé, et c'est cet état qui décide du téléchargement (G.13). Un outil qui tourne **hors de toute requête** — le runner d'ingestion, par exemple — la recopie ensuite dans la source. La copie de `_responses/` est faite pour être lue par l'auteur ; elle n'est pas relue par le site. |
 
-Un consommateur qui rangeait déjà des retours ailleurs (`_sondages/`, exclu par ses soins) garde une exclusion valide — c'est la sienne — mais un dossier que cette spec ne réserve pas : seul `_responses/` est exclu sans configuration.
+Un consommateur qui rangeait déjà des retours ailleurs (`_sondages/`) voit ce dossier exclu sans configuration depuis la 2.20, comme tout dossier en `_` ; ce n'est pas pour autant un dossier de retour.
 
 ### 4.3 — Classification
 
@@ -2328,6 +2414,11 @@ Transitions — la liste est **exhaustive** : toute autre transition est interdi
 | `url-scheme-forbidden` | error | valeur d'un champ d'URL du core hors des formes admises : schéma autre que `http:`/`https:`, `//hôte`, caractère de contrôle (§1.12) | le fichier où la valeur est écrite |
 | `hash-incomparable` | warning | diff : `kind` et `size` égaux, aucun algorithme commun (§4.7) | l'entrée (le `to` d'un déplacement) |
 | `move-ambiguous` | info | diff : appariement non unique (§4.7) | l'entrée |
+| `roots-invalid` | error | `hyperfocale.json` présent et invalide (§1.13) | `hyperfocale.json` |
+| `entry-outside-roots` | warning | racines déclarées, fichier index hors de toutes : son dossier n'est pas publié (§1.13) | le fichier index |
+| `segment-invalid` | warning | segment de rangement, sous une racine `series` déclarée, hors `[a-z0-9-]` (§1.2) | le dossier |
+| `index-name-invalid` | warning | `Index.md`, `index.markdown`, `Media/`… : un nom qui ne diffère d'un fichier index ou de `media` que par la casse ou l'extension | l'entrée, ou le dossier |
+| `conflicted-copy` | warning | `index 2.md`, `index.en 2.md`, dossier `<slug> 2/` : copie de conflit d'un dossier synchronisé | l'entrée, ou le dossier |
 
 La sévérité est celle d'un **outil d'ingestion**, qui décide d'une publication automatique : elle peut être plus stricte que la règle de rendu d'un adaptateur. Un adaptateur continue d'ignorer une entrée `embeds` sans `url` (§1.11) ; l'ingestion, elle, refuse de publier sans intervention.
 
@@ -2342,40 +2433,69 @@ Valider relit tous les fichiers index et tous les `images.json` des racines à c
 
 #### Fichiers index et racines
 
-**Fichiers index** : entrées de `kind` `content` dont le nom de base est `index.md` ou `index.<lang>.md` (Annexe F, stratégie 2), avec `<lang>` = `[a-z]{2}(-[A-Z]{2})?`. `index.english.md` ou `index.EN.md` n'en sont pas : ils sont copiés, jamais validés. Chaque fichier index est validé indépendamment. Un **dossier porteur** est un dossier qui contient directement au moins un fichier index. *(v2.17)* `index.mdx` et `index.<lang>.mdx` ne sont **pas** des fichiers index : ils ne sont jamais lus, ne rendent pas leur dossier porteur, et produisent `index-mdx-forbidden` (§1.12) dans toute racine de validation, quel que soit leur état (`placeholder` et `conflict` compris : le diagnostic ne dépend que du chemin).
+**Fichiers index** : entrées de `kind` `content` dont le nom de base est `index.md` ou `index.<lang>.md` (Annexe F, stratégie 2), avec `<lang>` = `[a-z]{2}(-[A-Z]{2})?`. `index.english.md` ou `index.EN.md` n'en sont pas : ils sont copiés, jamais validés. Chaque fichier index est validé indépendamment. Un **dossier porteur** est un dossier qui contient directement au moins un fichier index. *(v2.17)* `index.mdx` et `index.<lang>.mdx` ne sont **pas** des fichiers index : ils ne sont jamais lus, ne rendent pas leur dossier porteur, et produisent `index-mdx-forbidden` (§1.12) dans toute racine de validation — et, avec des racines déclarées, partout dans `publishable(target)` *(v2.20, Contrôles de sécurité ci-dessous)* —, quel que soit leur état (`placeholder` et `conflict` compris : le diagnostic ne dépend que du chemin).
 
 **Racines de validation** : la validation du contenu porte sur des racines configurées, `roots: [{ "path": "archives", "dateRequired": true }, …]` (`dateRequired` vaut `true` par défaut). Défaut : une racine unique `""` (tout le corpus), `dateRequired: true`. Un fichier appartient à la racine la plus longue qui le contient ; hors racines, les fichiers sont copiés, pas validés. Les diagnostics `snapshot-*` et `entry-*` portent sur le snapshot entier, indépendamment des racines.
+
+**Racines déclarées** *(v2.20)* — quand le corpus porte un `hyperfocale.json` (§1.13) :
+
+- un consommateur qui ne configure pas de racines de validation prend les racines `series` du fichier, `dateRequired: true`, à la place de la racine `""` ; dans une racine `pages` ou `other` imbriquée dans l'une d'elles, et hors racines, aucune règle de format ne s'applique — les contrôles de sécurité ci-dessous, si ;
+- des racines de validation configurées par le consommateur continuent de dire quel format est jugé, et avec quel `dateRequired` ; elles ne bornent pas les contrôles de sécurité ;
+- `entry-outside-roots` et `segment-invalid` suivent toujours le fichier.
+
+**Contrôles de sécurité** *(v2.20, racines déclarées seulement)* — les règles qui appliquent §1.12 portent sur **toute entrée de `publishable(target)`** (§4.11), quels que soient sa racine, le genre de celle-ci et les racines de validation du consommateur, hors de toute racine comprise. « Publié sans être jugé » ne vise que le format : sans cela, un `index.mdx`, une URL `javascript:` ou un `private: "true"` posés dans une racine `pages` ou `other` partiraient en production.
+
+Dans une racine `pages` (§1.13), ces contrôles portent sur **tout fichier `.md`**, qu'il soit un fichier index ou non — `pages/bio.md`, et un `.md` rangé sous un `media/` : une page n'a pas de nom imposé (§1.14), et le site la compile. Un `.md` qui n'est pas un fichier index est lu pour ces seuls contrôles : aucune règle de format ne s'y applique, même quand la racine `pages` est une racine de validation du consommateur, et il ne rend pas son dossier porteur. Hors des racines `pages`, seuls les fichiers index sont lus : un `media/index.md` est un média (§4.3), pas un fichier index.
+
+| Code | Porte sur, dans `publishable(target)` |
+|---|---|
+| `index-mdx-forbidden` | tout `index.mdx` et `index.<lang>.mdx` |
+| `attachment-active-content` (règle 16) | toute entrée `media` |
+| `url-scheme-forbidden`, `reference-unsafe` (règles 15 et 17) | tout fichier index, tout `.md` d'une racine `pages` et tout `images.json` |
+| `private-type-invalid`, `private-key-suspect` (règle 7) | tout fichier index et tout `.md` d'une racine `pages` |
+| `gps-precision-excessive` (règle 18) | tout fichier index et tout `.md` d'une racine `pages` |
+| `frontmatter-invalid` (règles 4 et 6) | tout fichier index et tout `.md` d'une racine `pages` dont le bloc ne se lit pas — UTF-8 invalide, YAML illisible, bornes de §1.12 dépassées : ce qui ne se lit pas ne se contrôle pas |
+| `images-json-invalid` (règle 11) | tout `images.json` |
+
+Hors des racines jugées sur le format, ces codes sont les seuls que le contenu d'un fichier produit : ni `title-missing`, ni `date-missing`, ni `cover-not-found`, ni `frontmatter-missing` — un fichier sans bloc ne déclare rien. Un `.md` qui n'est pas un fichier index ne produit jamais d'autre diagnostic de contenu. Ce que `publishable` écarte n'est pas publié : un dossier signalé par `entry-outside-roots` n'en reçoit aucun.
 
 #### Règles d'évaluation
 
 1. **Structure et version.** Dans l'ordre de §4.5 : `format`, puis `version`, puis les champs requis. `snapshot-invalid` ou `snapshot-version-unsupported` est alors le seul diagnostic produit ; rien d'autre n'est vérifié.
 2. **Identifiant.** Si toutes les entrées sont structurellement valides, l'`id` est recalculé (§4.6) à partir des entrées telles que déclarées — `kind` déclaré compris, entrées au chemin invalide comprises. S'il diffère de l'`id` déclaré : `snapshot-id-mismatch`. La validation continue. Si une entrée est `entry-invalid`, l'`id` n'est pas recalculable et la règle est sans objet.
 3. **Entrées.** Les entrées structurellement invalides (`entry-invalid`), puis les entrées au chemin invalide (`entry-path-invalid`), sont écartées de tout le reste. Pour les entrées retenues, un `kind` déclaré différent de la classification du chemin produit `entry-kind-mismatch` ; l'entrée reste dans la validation avec la classification recalculée. Les collisions se cherchent parmi les entrées retenues, `snapshot-empty` aussi. Une entrée `placeholder` produit `entry-not-materialized`, une entrée `conflict` produit `entry-conflict` ; ni l'une ni l'autre n'est jamais lue : un tel fichier index ne produit aucun diagnostic de contenu.
-4. **Lecture.** Seuls sont lus les fichiers index et les `images.json` des racines, à l'état `materialized`. Les octets lus sont vérifiés contre le hash de l'entrée (§4.4) ; un écart produit `entry-hash-mismatch`, et le fichier est traité comme non lu : aucun diagnostic de contenu, et un manifeste non lu ne sert pas à la recherche de couverture. **Avant toute lecture**, un fichier index ou un `images.json` dont la `size` déclarée dépasse 1 048 576 octets n'est pas lu : il est illisible (§1.12, *Bornes de lecture*). Le texte est de l'UTF-8 ; un BOM initial est ignoré ; des octets qui ne forment pas de l'UTF-8 valide rendent le fichier illisible (`frontmatter-invalid`, `images-json-invalid`).
+4. **Lecture.** Seuls sont lus `hyperfocale.json` (règle 19), les fichiers index et les `images.json` des racines — et, avec des racines déclarées, ceux de `publishable(target)` ainsi que les `.md` de ses racines `pages` (*Contrôles de sécurité*, ci-dessus) —, à l'état `materialized`. Les octets lus sont vérifiés contre le hash de l'entrée (§4.4) ; un écart produit `entry-hash-mismatch`, et le fichier est traité comme non lu : aucun diagnostic de contenu, et un manifeste non lu ne sert pas à la recherche de couverture. **Avant toute lecture**, un fichier index, un `.md` de page ou un `images.json` dont la `size` déclarée dépasse 1 048 576 octets n'est pas lu : il est illisible (§1.12, *Bornes de lecture*). Le texte est de l'UTF-8 ; un BOM initial est ignoré ; des octets qui ne forment pas de l'UTF-8 valide rendent le fichier illisible (`frontmatter-invalid`, `images-json-invalid`).
 5. **Bloc de frontmatter.** La première ligne vaut exactement `---` ; le bloc se ferme à la ligne suivante qui vaut exactement `---` (fins de ligne `\n` ou `\r\n`). Sans ligne d'ouverture ou sans ligne de fermeture : `frontmatter-missing`.
 6. **YAML.** Le bloc s'interprète selon le **schéma YAML 1.2 *core*** : une date non guillemetée y reste une chaîne, validée par la règle 8. Une clé dupliquée rend le YAML illisible, de même qu'un dépassement des bornes de §1.12 (profondeur de 32 collections, 100 000 nœuds après expansion des alias, alias circulaire) : le YAML est mesuré avant d'être converti en structure. Pour `images.json`, la profondeur du JSON est bornée à 32 de la même façon (`images-json-invalid`). Un bloc vide, ou dont la racine n'est pas un mapping : `frontmatter-invalid`. Après `frontmatter-missing` ou `frontmatter-invalid`, aucun diagnostic de champ n'est produit pour ce fichier.
 7. **Champs.** Une clé de valeur `null` vaut absente (`type`, `date`, `cover`, `images`, `private`). `title` doit être une chaîne d'au moins un caractère. `type`, s'il est présent, vaut `series` ou `section` ; toute autre valeur produit `type-invalid`, et le fichier est traité en série. `private`, s'il est présent, vaut un booléen YAML (`true`, `True`, `TRUE`, `false`, `False`, `FALSE`) ; toute autre valeur — chaîne, entier, liste — produit `private-type-invalid`, **y compris dans une page de section** et dans un `index.<lang>.md`. Une clé distincte de `private` dont la forme normalisée (casse ignorée, espaces, `_` et `-` retirés) est `private` produit `private-key-suspect`.
 8. **Date.** Une date valide est une chaîne `AAAA-MM-JJ`, éventuellement suivie de `THH:MM`, de `:SS`, d'une fraction `.S…` et d'un fuseau `Z` ou `±HH:MM`, qui forme une date calendaire réelle (heures 00–23, minutes et secondes 00–59). `2024-02-30` produit `date-invalid`. Pour une section, `date` n'est pas vérifiée (§1.10). Le jour calendaire d'une date valide est celui qui est écrit (§1.3) : l'heure et le fuseau ne le changent pas.
-9. **Références relatives.** Une référence est relative si elle n'est pas vide, ne commence pas par `/` et ne porte pas de schéma (`https:`, `data:`…). Elle se résout depuis le dossier du fichier index : la référence est d'abord normalisée **NFC** (§4.1) — un `cover` saisi en NFD retrouve son fichier, dont le chemin est NFC —, puis les segments vides et `.` sont ignorés, `..` remonte d'un niveau ; une résolution qui sort de la racine du corpus n'aboutit pas, et la référence est non sûre (règle 17). Le chemin résolu se compare aux chemins du snapshot **octet à octet, casse comprise** : `./media/DSCF0001.JPG` ne désigne pas `media/dscf0001.jpg`, même si la source (Dropbox, APFS) est insensible à la casse et le fichier trouvé en local.
+9. **Références relatives.** Une référence est relative si elle n'est pas vide, ne commence pas par `/` et ne porte pas de schéma (`https:`, `data:`…). Elle se résout depuis le dossier du fichier qui la porte : la référence est d'abord normalisée **NFC** (§4.1) — un `cover` saisi en NFD retrouve son fichier, dont le chemin est NFC —, puis les segments vides et `.` sont ignorés, `..` remonte d'un niveau ; une résolution qui sort de la racine du corpus n'aboutit pas, et la référence est non sûre (règle 17). Le chemin résolu se compare aux chemins du snapshot **octet à octet, casse comprise** : `./media/DSCF0001.JPG` ne désigne pas `media/dscf0001.jpg`, même si la source (Dropbox, APFS) est insensible à la casse et le fichier trouvé en local.
 10. **Couverture.** Seul un `cover` relatif est vérifié. `cover-not-image` dépend de la seule extension, que le fichier existe ou non. `cover-not-found` est produit si le chemin résolu n'est pas une entrée du snapshot **et** qu'aucune entrée du manifeste `images.json` de la série (chaîne, ou `url` d'un objet) ne lui correspond : une entrée relative correspond si elle se résout au même chemin ; une entrée absolue, si elle se termine par `/` suivi du chemin résolu (`/content/<chemin résolu>`, `https://cdn.example.com/<chemin résolu>`).
 11. **Manifeste.** `images-conflict` : le frontmatter porte `images` et le dossier contient un `images.json`. `images-json-invalid` s'évalue pour tout `images.json` des racines.
 12. **Documents joints et embeds.** Chaque entrée de `attachments` dont `file` manque, n'est pas relatif, ou ne se résout pas vers une entrée existante située directement dans `<dossier>/media/`, ou se résout vers un original (extension de la liste fermée de §1.9), produit `attachment-not-found`. Chaque entrée de `embeds` qui n'est pas un objet portant une `url` chaîne non vide produit `embed-url-missing`.
 13. **Type d'un dossier porteur.** Il se lit dans `index.md`, sinon dans le premier `index.<lang>.md` de l'ordre canonique. Un fichier illisible, aux octets divergents (§4.4), `placeholder` ou `conflict` vaut `series` : la nature de section ne se devine jamais (§1.10).
 14. **Structure.** `slug-invalid` porte sur le dernier segment de chaque dossier porteur, sauf le dossier qui est lui-même la racine de validation : il n'a pas de slug, et un `index.md` à la racine du corpus est licite. `nesting-too-deep` : une série qui compte au moins deux dossiers porteurs de type série parmi ses ancêtres situés dans sa racine (le dossier racine compris) — un diagnostic par série fautive. `media-nested` : pour chaque entrée d'une racine, le dossier situé juste sous le segment `media` ancêtre le moins profond, parent immédiat exclu. `media-orphan` : tout dossier nommé `media` dont le parent ne porte aucun fichier index. Pour ces deux règles, seuls comptent les segments situés sous la racine.
 15. **Schémas d'URL.** `url-scheme-forbidden` : une valeur chaîne de `cover`, de `images[].url`, `files[].url`, `embeds[].url` ou `embeds[].poster` du frontmatter, ou d'une entrée de `images.json` (chaîne, ou `url` d'un objet de `images` ou de `files`), qui n'a pas une forme admise de §1.12. Une valeur absente, `null`, vide ou qui n'est pas une chaîne n'est pas concernée (une `url` d'embed absente relève d'`embed-url-missing`). Le contrôle porte sur la valeur telle qu'écrite et vaut aussi pour un `cover` que la règle 10 ne vérifie pas (non relatif) ; une valeur refusée ne subit aucun autre contrôle (pas de `cover-not-image` ni de `cover-not-found`). Un fichier à l'état `placeholder`, `conflict` ou aux octets divergents n'est pas lu (règles 3 et 4) : aucun diagnostic de champ.
-16. **Contenu actif.** `attachment-active-content` : toute entrée de `kind` `media` d'une racine dont l'extension (§4.1) est dans la liste fermée de §1.12 (*Documents joints*). Le diagnostic ne dépend que du chemin : il vaut quel que soit l'état de l'entrée, et le fichier n'est pas lu. Un original (§1.9) n'est jamais concerné, les extensions étant disjointes.
+16. **Contenu actif.** `attachment-active-content` : toute entrée de `kind` `media` d'une racine — avec des racines déclarées, de `publishable(target)` — dont l'extension (§4.1) est dans la liste fermée de §1.12 (*Documents joints*). Le diagnostic ne dépend que du chemin : il vaut quel que soit l'état de l'entrée, et le fichier n'est pas lu. Un original (§1.9) n'est jamais concerné, les extensions étant disjointes.
 17. **Références sûres.** `reference-unsafe` : une référence **relative** (règle 9) non sûre au sens de §1.12 — elle contient `\`, un caractère de contrôle ou `%2e`, `%2f`, `%5c` (casse ignorée), ou sa résolution sort de la racine du corpus (et non de la racine de validation). Sont contrôlées les valeurs de `cover`, `attachments[].file`, `embeds[].poster`, `images[].url` et `files[].url` du frontmatter, et les entrées relatives de `images.json`. Le diagnostic porte sur le fichier où la valeur est écrite ; une référence non sûre ne subit aucun autre contrôle (ni `cover-not-found`, ni `cover-not-image`, ni `attachment-not-found`). Une valeur qui porte un schéma, ou qui commence par `/`, n'est pas relative : elle relève de la règle 15.
 18. **Coordonnées précises.** `gps-precision-excessive` : `iptc.gps` est un mapping dont `lat` ou `lng` est un nombre qui n'égale pas son arrondi à deux décimales — `|v − round(v × 100) / 100| > 10⁻⁹`. Une valeur non numérique est ignorée (`iptc` est du passthrough pour la couche 4) ; les bornes ±90 et ±180 ne sont pas vérifiées ici (Annexe A).
+19. **Fichier des racines** *(v2.20)*. L'entrée `hyperfocale.json` se lit avant toute règle de contenu, dans les conditions de la règle 4. Invalide (§1.13) : `roots-invalid`. `placeholder`, `conflict` ou octets divergents : seul le diagnostic `entry-*` est produit. Dans ces deux cas les racines sont inconnues : ni `entry-outside-roots` ni `segment-invalid`, et un consommateur qui n'a pas configuré de racines de validation n'évalue **aucune** règle de contenu — il ne retombe pas sur la racine `""`. Les diagnostics `snapshot-*` et `entry-*` restent.
+20. **Hors racines** *(v2.20, racines déclarées seulement)*. `entry-outside-roots` : un diagnostic par fichier index situé hors de toute racine, quel que soit son état.
+21. **Segments** *(v2.20, racines déclarées seulement)*. `segment-invalid` : tout dossier situé strictement sous une racine `series`, qui n'est pas un dossier porteur mais en contient un à quelque profondeur dans cette racine, et dont le nom ne suit pas `^[a-z0-9-]+$`. Le dossier porteur lui-même relève de `slug-invalid`.
+22. **Noms trompeurs** *(v2.20)*. Dans les racines de validation et les racines `pages`, sur les seuls chemins (quel que soit l'état) et sur les seuls segments situés sous la racine :
+    - `conflicted-copy` : une entrée située hors d'un dossier `media`, nommée `index N.md` ou `index.<lang> N.md`, casse ignorée ; et tout dossier nommé `<slug> N` (`<slug>` selon §1.2). `N` est un entier de 2 à 99 sans zéro initial — `bretagne 2024/` n'est pas une copie ;
+    - `index-name-invalid` : une entrée située hors d'un dossier `media`, dont le nom, casse ignorée, est `index.md`, `index.markdown`, `index.<lang>.md` ou `index.<lang>.markdown` sans être un fichier index (`Index.md`, `index.EN.md`, `index.markdown`) ; et tout dossier sans fichier index dont le nom est `media`, casse ignorée, sans l'être exactement (`Media/`).
+    Ces diagnostics s'ajoutent aux autres : un dossier porteur `voyage 2/` reçoit aussi `slug-invalid`, qui bloque.
 
 ### 4.11 — Garde de publication
 
 La garde est un mécanisme générique ; ses seuils appartiennent au consommateur.
 
 ```
-guardChangeSet(changeSet, base, target, { read, policy }) → diagnostics
+guardChangeSet(changeSet, base, target, { read, policy, roots }) → diagnostics
 ```
 
-`target` est le snapshot de la source ; `changeSet` est le diff de `base` (ou `null`) vers `publishable(target)` (§4.7), sa projection publiable — égale à `target` quand il ne porte aucun original (voir *Originaux et projection publiable*). `read(côté, chemin)` rend les octets du fichier `chemin` dans `base` (`côté = "base"`) ou dans `target` (`côté = "target"`) : la garde lit les fichiers index pour connaître la confidentialité des séries, et vérifie les octets lus contre le hash de l'entrée (§4.4). Elle n'émet pas `entry-hash-mismatch` — ce diagnostic appartient à la validation (§4.10) — mais traite un écart comme un fichier illisible (voir *Série privée*). `policy` porte les seuils, tous facultatifs : `maxDeletedSeries` (entier), `maxDeletedMediaRatio` (nombre entre 0 et 1), `maxMovedSeries` (entier), `maxFileBytes` (objet `{ "<kind>": entier }`). Un seuil **absent** prend sa valeur par défaut (tableau ci-dessous) ; le consommateur le désactive explicitement en le déclarant `null`. Les diagnostics suivent les conventions de §4.10.
+`target` est le snapshot de la source ; `changeSet` est le diff de `base` (ou `null`) vers `publishable(target)` (§4.7), sa projection publiable — égale à `target` quand il ne porte aucun original (voir *Originaux et projection publiable*). `read(côté, chemin)` rend les octets du fichier `chemin` dans `base` (`côté = "base"`) ou dans `target` (`côté = "target"`) : la garde lit les fichiers index pour connaître la confidentialité des séries, et vérifie les octets lus contre le hash de l'entrée (§4.4). Elle n'émet pas `entry-hash-mismatch` — ce diagnostic appartient à la validation (§4.10) — mais traite un écart comme un fichier illisible (voir *Série privée*). `roots`, facultatif, porte les racines déclarées (§1.13) *(v2.20)* : celles du `hyperfocale.json` de `target` ou, sans ce fichier, les racines par défaut du consommateur — les mêmes que celles avec lesquelles la publication calcule `publishable(target)`. `policy` porte les seuils, tous facultatifs : `maxDeletedSeries` (entier), `maxDeletedMediaRatio` (nombre entre 0 et 1), `maxMovedSeries` (entier), `maxFileBytes` (objet `{ "<kind>": entier }`). Un seuil **absent** prend sa valeur par défaut (tableau ci-dessous) ; le consommateur le désactive explicitement en le déclarant `null`. Les diagnostics suivent les conventions de §4.10.
 
 | Seuil | Valeur par défaut *(v2.17)* |
 |---|---|
@@ -2389,14 +2509,14 @@ Les défauts bornent le cas où personne n'a rien configuré : un runner non sur
 | Code | Sévérité | Déclenchement | `path` |
 |---|---|---|---|
 | `guard-snapshot-incomplete` | error | `target` n'est pas `complete: true` | `""` |
-| `guard-snapshot-empty` | error | `target` n'a aucune entrée `content` | `""` |
+| `guard-snapshot-empty` | error | `publishable(target)` n'a aucune entrée `content` ; ou `target` a des dossiers porteurs et les racines déclarées les écartent tous, même si des pages survivent *(v2.20)* | `""` |
 | `guard-mass-deletion` | error | séries supprimées > `maxDeletedSeries`, ou médias supprimés > `maxDeletedMediaRatio` × médias de `base` | `""` |
 | `guard-mass-move` | warning | séries déplacées > `maxMovedSeries` | `""` |
 | `guard-private-exposed` | error | une série privée dans `base`, présente dans `target`, n'y est plus privée | le dossier de la série dans `target` |
 | `guard-oversize` | error | entrée de `publishable(target)` dont la taille dépasse `maxFileBytes[kind]` | l'entrée |
 | `guard-originals-excluded` | info | `target` porte au moins une entrée originale, retirée du snapshot publié. Le diagnostic porte `count`, le nombre d'entrées originales, et `bytes`, la somme de leurs `size` (entiers) | `""` |
 
-- **Série** : dossier porteur d'un fichier index (§4.10). Les pages d'index de section (`type: section`, §1.10) en sont, **par prudence** *(précisé en v2.15)* : une section supprimée ou déplacée compte comme une série supprimée ou déplacée, ce qui rend les seuils `maxDeletedSeries` et `maxMovedSeries` plus stricts, jamais plus lâches. La garde ne lit pas le `type` d'un dossier pour compter. **Série supprimée** : dossier porteur dans `base`, qui ne l'est plus dans `target`, et dont aucun fichier index n'est la source (`from`) d'un `moved`. **Série déplacée** : dossier distinct parmi les `from` des `moved` qui désignent un fichier index. **Médias supprimés** : entrées `media` de `deleted`, rapportées au nombre d'entrées `media` de `base`. Une série déplacée n'est jamais comptée comme supprimée.
+- **Série** : dossier porteur d'un fichier index (§4.10). Les pages d'index de section (`type: section`, §1.10) en sont, **par prudence** *(précisé en v2.15)* : une section supprimée ou déplacée compte comme une série supprimée ou déplacée, ce qui rend les seuils `maxDeletedSeries` et `maxMovedSeries` plus stricts, jamais plus lâches. La garde ne lit ni le `type` d'un dossier ni le genre de sa racine pour compter. **Série supprimée** *(v2.20)* : dossier porteur dans `base`, qui ne l'est plus dans `publishable(target)` — un dossier que les racines écartent (§1.13) reste dans la source mais sort de la production, il se compte donc —, et dont aucun fichier index n'est la source (`from`) d'un `moved`. **Série déplacée** : dossier distinct parmi les `from` des `moved` qui désignent un fichier index. **Médias supprimés** : entrées `media` de `deleted`, rapportées au nombre d'entrées `media` de `base`. Une série déplacée n'est jamais comptée comme supprimée.
 - **Série privée** : au moins un de ses fichiers index, à l'état `materialized`, déclare `private: true` — un **booléen** YAML (schéma core : `true`, `True`, `TRUE`). La chaîne `"true"` ne rend pas une série privée : la validation la refuse (`private-type-invalid`, §4.10), et la garde ne la lit pas comme un marqueur — une série privée dans `base` dont le `private` devient `"true"` ou `yes` dans `target` y est **exposée** (`guard-private-exposed`). Le frontmatter se lit selon les règles 4 à 7 de §4.10. Un fichier index est **illisible** s'il n'est pas à l'état `materialized` (`placeholder`, `conflict`), si ses octets divergent de son hash, ou si son frontmatter ne se lit pas (UTF-8 invalide, bloc absent, YAML illisible ou qui n'est pas un mapping). La garde est **fail-closed côté `base`** : un fichier index illisible y rend la série privée par prudence. Côté `target`, un fichier illisible ne déclare rien : une série privée dans `base` dont l'homologue est illisible est donc exposée. La garde lit tous les fichiers index de chaque série de `base`, puis ceux de la série homologue dans `target` quand la série de `base` est privée.
 - **Exposition** : une série privée dans `base` est présente dans `target` au même chemin si le dossier y porte encore un fichier index, sinon à la destination (dossier du `to`) du premier de ses fichiers index déplacés, dans l'ordre canonique. Si elle n'y est plus privée, `guard-private-exposed` porte sur ce dossier de `target`. La **suppression** d'une série privée n'est pas une exposition.
 - `private` n'est pas un champ du format : c'est une extension de site (§0.5), la seule marque de confidentialité que connaissent les consommateurs actuels. Sa valeur est un booléen (§1.12) ; la validation (`private-type-invalid`, `private-key-suspect`) est le premier garde-fou, la garde ne comparant que `base` et `target`. La garde s'applique aux corpus qui l'emploient ; un corpus qui ne l'emploie pas ne la déclenche jamais.
@@ -2415,7 +2535,7 @@ publishable(snapshot) → snapshot
 
 La **projection publiable** reprend le snapshot à l'identique — `format`, `version`, `createdAt`, `complete`, champs inconnus — **sans `source`** *(v2.17 : elle porte le chemin de la source et la révision du provider)* et sans ses entrées originales, avec un `id` recalculé (§4.6) sur les entrées restantes. Un snapshot sans original garde son `id` : sa projection ne diffère de lui que par l'absence de `source`.
 
-- Ce qui se publie est `publishable(target)`. Le diff que reçoit la garde, et que la publication applique, va de `base` à `publishable(target)`. La validation (§4.10), elle, porte sur `target` tel quel : elle signale un `cover` ou une entrée `attachments:` qui désigne un original.
+- Ce qui se publie est `publishable(target)`. *(v2.20)* Avec des racines déclarées (§1.13), la projection écarte aussi, comme les originaux, les dossiers signalés par `entry-outside-roots` ; son `id` est recalculé. Le diff que reçoit la garde, et que la publication applique, va de `base` à `publishable(target)`. La garde compte les séries supprimées et juge la vacuité (`guard-snapshot-empty`) sur cette même projection. La validation (§4.10), elle, porte sur `target` tel quel — ses *Contrôles de sécurité* se bornant à ce que la projection garde : elle signale un `cover` ou une entrée `attachments:` qui désigne un original.
 - `guard-oversize` s'évalue sur la projection : un RAW de 80 Mo ne bloque pas une publication dont il est exclu.
 - `guard-originals-excluded` est de sévérité `info` : l'exclusion est le comportement attendu, le diagnostic en rapporte le poids — un dossier de travail confié par erreur à l'ingestion se voit à ses `bytes`.
 - Un snapshot publié par un outil antérieur à v2.11 peut contenir des originaux. Le premier diff vers une projection les range en `deleted` ; ils comptent dans `maxDeletedMediaRatio`, et c'est voulu : leur retrait est une suppression réelle de la production.
@@ -2423,7 +2543,7 @@ La **projection publiable** reprend le snapshot à l'identique — `format`, `ve
 
 ### 4.12 — Fixtures de conformité
 
-`fixtures/ingestion/`, dans ce dépôt, contient les fixtures de la couche 4 : corpus d'entrée, snapshots, projections publiables, validations, diffs, gardes, identifiants, chemins et vecteurs de hash, avec leurs résultats attendus. Elles sont normatives au même titre que ce texte : une implémentation est conforme si elle les passe toutes, ce qui suppose de savoir calculer `sha256` **et** `dropbox`. Leur format et leurs règles de comparaison sont décrits dans `fixtures/ingestion/README.md`. Un consommateur les copie à une ref épinglée ; toute évolution du contrat met à jour les fixtures dans la même révision que la prose.
+`fixtures/ingestion/`, dans ce dépôt, contient les fixtures de la couche 4 : corpus d'entrée, snapshots, projections publiables, validations, diffs, gardes, identifiants, chemins, racines du corpus et vecteurs de hash, avec leurs résultats attendus. Elles sont normatives au même titre que ce texte : une implémentation est conforme si elle les passe toutes, ce qui suppose de savoir calculer `sha256` **et** `dropbox`. Leur format et leurs règles de comparaison sont décrits dans `fixtures/ingestion/README.md`. Un consommateur les copie à une ref épinglée ; toute évolution du contrat met à jour les fixtures dans la même révision que la prose.
 
 ### 4.13 — Exemples de providers *(non normatif)*
 
@@ -2522,6 +2642,10 @@ Vérifications :
 - [ ] Aucun `poster` d'embed n'est aussi listé dans `images:` ou `attachments:` — une image est une photo de la série ou la vignette d'un embed, pas les deux
 - [ ] `delivery.download` et `delivery.poll`, s'ils sont présents, sont des booléens ; une série `delivery.poll: true` a au moins une image dans sa galerie, et ses identifiants d'image sont distincts (G.13)
 - [ ] Aucun fichier de retour hors du dossier `_responses/` de la racine du corpus : ni `poll.json` dans un dossier de série, ni dossier `_responses` ailleurs qu'à la racine (§4.2)
+- [ ] `hyperfocale.json`, s'il est présent à la racine du corpus, est valide, et aucun fichier index n'est hors de ses racines (§1.13)
+- [ ] Sous une racine `series`, chaque segment de rangement ne porte que `a-z`, `0-9` et `-` (§1.2)
+- [ ] Aucun nom réservé (§1.2, §1.13) pour une série, une rubrique ou un rangement
+- [ ] Aucun `Index.md`, `index.markdown` ni `Media/`, aucune copie de conflit (`index 2.md`, `<slug> 2/`)
 
 Les outils d'ingestion (couche 4) expriment la plupart de ces vérifications dans un vocabulaire de diagnostics normalisé — code, sévérité, chemin — avec des règles d'évaluation exactes et des fixtures de conformité : voir §4.10 et `fixtures/ingestion/`. Un linter PEUT adopter ce vocabulaire.
 
@@ -3670,6 +3794,36 @@ Le site `mathieu-drouet.com`, dont ce profil est issu, écrivait `download: true
 ---
 
 ## Changelog
+
+### 2.20-draft — 2026-12-27
+
+Aucun fichier ne disait où un site lit ses séries : la spec acceptait toute profondeur, et chaque outil inventait sa règle — une application écrivait à la racine du corpus, un site copiait la série sans la rendre nulle part, un autre refusait alors toute la publication. Décisions du propriétaire du 2026-12-27 : un fichier dans le corpus, les dossiers en `_` jamais publiés, un dossier mal rangé écarté avec un avertissement.
+
+#### Arborescences : racines, noms, dossiers réservés, pages (§0, §0.5, §1.2, §1.6, §1.10, §1.13, §1.14, §2.0, §4.2, §4.10, §4.11, Annexe A)
+
+**Ajouts** :
+- **§1.13 (*Racines du corpus*)** : `hyperfocale.json` (`version`, `roots[].path`, `roots[].kind` `series` / `pages` / `other`, `reserved`), lecture sans repli silencieux, écriture dans une racine `series`, repli sans fichier, dossiers hors racines non publiés.
+- **§1.14 (*Pages*)** : fichiers `.md` d'une racine `pages`, ni série ni rubrique.
+- **§1.2 (*Noms de dossier*)** : écriture des segments de rangement, dossiers non publiés, noms réservés (`media`, `page`, `_*`, `reserved`), rangements proposés à la création.
+- **§1.10** : une rubrique vide est permise, sans lien obligé vers elle.
+- **§4.2** : tout dossier en `_`, `node_modules` et `__MACOSX` exclus, à toute profondeur.
+- **§4.10** : `roots-invalid` (error) ; `entry-outside-roots`, `segment-invalid`, `index-name-invalid`, `conflicted-copy` (warning) ; règles 19 à 22.
+- **§4.11** : la projection publiable écarte les dossiers hors racines ; les séries supprimées et `guard-snapshot-empty` se jugent sur cette projection, et `guard-snapshot-empty` se lève aussi quand les racines écartent tous les dossiers porteurs.
+- **§4.10, *Contrôles de sécurité*** : `index-mdx-forbidden`, `attachment-active-content`, `url-scheme-forbidden`, `reference-unsafe`, `private-type-invalid`, `private-key-suspect`, `gps-precision-excessive` (et l'illisibilité qui les rendrait aveugles) portent sur tout ce qui est publié, quelle que soit la racine ; sous une racine `pages`, tout `.md` est lu pour eux, index ou non (`pages/bio.md`), sans qu'aucune règle de format s'y applique.
+- **§0.5** : version du plugin de `laurenceguenoun.com` corrigée.
+
+**Décisions normatives** :
+- **Un fichier plutôt qu'une déduction.** Écartée : déduire les racines des dossiers existants, qui laisse un site neuf à deviner.
+- **Écarter plutôt que tout bloquer.** Une série mal rangée ne retient pas les autres ; elle est nommée dans le rapport. Écarté aussi : se taire.
+- **`_` sur les dossiers seulement**, à toute profondeur. Écartée : une liste d'exclusions par site, que chaque outil devait connaître.
+- **Avertir, sans bloquer**, pour un segment, un nom ou une copie de conflit : ces formes existent dans des corpus publiés.
+- **Les racines de validation configurées par un consommateur gardent la main** sur le format jugé ; le fichier les remplace quand il n'y en a pas, et commande toujours `entry-outside-roots` et `segment-invalid`.
+- **La sécurité ne se range pas par racine.** Écarté : limiter les contrôles de §1.12 aux racines jugées — `pages`, `other` et les dossiers hors racines sont publiés, un fichier y aurait échappé à tout contrôle, alors que la racine `""` par défaut le voyait. Écarté aussi : ne lire sous une racine `pages` que les fichiers index, qui laissait `pages/bio.md` — la forme ordinaire d'une page — sans aucun contrôle.
+- **La garde compte ce qui sort de la production**, pas ce qui sort de la source : compté sur `target`, un `hyperfocale.json` qui oublie une racine retirait ses séries sans jamais atteindre `maxDeletedSeries`. Et parce qu'un petit corpus reste sous ce seuil et que ses pages survivent, la perte de tous les dossiers porteurs suffit à `guard-snapshot-empty`.
+
+**Rupture assumée** : un dossier en `_` (ou `node_modules`, `__MACOSX`) qui était publié sort du snapshot — supprimé de la production au diff suivant, sous la garde de §4.11 —, et un snapshot qui en porte encore une entrée est invalide (`entry-path-invalid`). Cela vaut aussi pour `_responses` ailleurs qu'à la racine, que la 2.18 publiait.
+
+**Fixtures** : famille `roots/` (lecture du fichier, dossiers écartés, noms et emplacement à l'écriture) ; corpus `galleries`, `security-roots` (contrôles de sécurité hors des racines `series`, pages qui ne sont pas des index, `media/index.md`) et un corpus `invalid-<code>` par nouveau code, avec leurs snapshots et validations ; `guard/roots-deletion.json`, `guard/roots-empty.json` et `guard/roots-empty-pages.json` ; `validation/conflicted-copy-folder.json` ; `paths/folders.json` et `providers/folders.json`. **Modifiées** : `paths/responses.json`, `providers/responses.json`, `validation/responses-in-snapshot.json`. Une fixture de validation dont le corpus porte un `hyperfocale.json` n'a pas de champ `roots`.
 
 ### 2.19-draft — 2026-12-27
 
