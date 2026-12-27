@@ -2,9 +2,9 @@
 
 > **Source de vérité canonique.** Ce document définit le format Hyperfocale — un standard de **séries photo pour le web**, portable entre SSG (Astro, Next.js, Hugo, 11ty...), vaults Obsidian, et CMS headless (Strapi, Sanity, Payload...). Le travail qui précède la publication — projets, originaux, sélection — relève d'**Hyperfocus** ([`spec-hyperfocus.md`](https://github.com/izo/hyperfocus/blob/main/spec-hyperfocus.md)), qui découle de cette spec. Toute évolution du format doit être proposée d'abord ici, dans ce dépôt.
 
-**Version** : 2.18-draft
+**Version** : 2.19-draft
 **Statut** : spécification active — source de vérité canonique
-**Dernière révision** : 2026-11-18
+**Dernière révision** : 2026-12-27
 
 ### Implémentations de référence
 
@@ -164,6 +164,8 @@ Toute implémentation (adaptateur, script, outil) qui lit du contenu Hyperfocale
 ## 0.5 — État des implémentations de référence
 
 Section informative — un audit de conformité des implémentations connues, mis à jour à chaque révision majeure de la spec. **Dernière mise à jour de cette section : 2026-10-30** (relevé des versions : plugin `0.25.1` publié sur npm, `mdr-monorepo` en `^0.24.0`) ; les lignes *Livraison* et *Données de retour* des fiches du plugin et de `mathieu-drouet.com` datent du 2026-11-18 (2.18) ; la date de révision du **format** est celle de l'en-tête, et une mise à jour de §0.5 seule ne la change pas. Chaque fiche porte la date et le commit de son relevé : un chiffre sans date ni commit est un défaut de cette section.
+
+**Décision du propriétaire du 2026-12-27.** La v1 de l'écosystème prend **iCloud Drive** comme source éditoriale. Dropbox reste dans la spec et vient ensuite, chaque site fournissant sa propre application Dropbox ; WebDAV et kDrive sont décrits (§4.13). Aucun provider ne devient normatif. **Aucune implémentation n'est déclarée conforme à la 2.19** : le plugin et les sites sont en cours de modification, et les fiches ci-dessous gardent la date de leur relevé.
 
 ### Plugin Astro `@regrets/hyperfocale` (v0.25.1, publiée sur npm ; 0.25.0 le 2026-10-25)
 
@@ -1932,8 +1934,10 @@ Le contenu d'une source partagée n'est pas fiable (§1.12) : un provider est la
 |---|---|
 | Liens symboliques | Un provider filesystem NE DOIT PAS suivre les liens symboliques — fichiers, dossiers, alias, jonctions. Il n'ouvre pas la cible, ne descend pas dans un dossier lien et n'ajoute aucune entrée au snapshot pour lui ; il le signale par `entry-symlink` (warning, §4.10) sur le chemin du lien. Un lien qui pointe hors du corpus ajouterait au snapshot — classé `media`, haché, envoyé en stockage objet — un fichier que personne n'a décidé de publier ; une boucle de liens rendrait le parcours infini. Dropbox ne synchronise pas les liens, mais un checkout Git, iCloud ou un volume monté en posent. Un fichier que le lien désigne dans le corpus est listé à son propre chemin : le lien n'ajoute rien. |
 | Portée minimale | Un outil d'ingestion demande à son provider la portée **en lecture seule** : pour Dropbox, `files.metadata.read` et `files.content.read`, jamais `files.content.write`. Un jeton en écriture est celui d'un éditeur (CMS) qui en a besoin, jamais celui du runner d'ingestion : la capacité `remoteWrite` d'un provider (§4.8) dit ce qu'il sait faire, pas ce que l'ingestion doit demander. **Seule exception** *(v2.18)* : un outil qui dépose des données de retour (§4.2) demande l'écriture pour cela, et n'écrit alors que sous `_responses/` ; quand le provider sait borner une portée à un dossier, il la borne à celui-là. Un outil qui ne dépose aucun retour reste en lecture seule. |
-| Secrets | Un jeton, un mot de passe ou un secret d'application ne s'écrit jamais dans le dépôt, un snapshot, un diagnostic ou un journal ; il vit dans le trousseau du système ou l'environnement du runner, et se révoque. Aucun `message` de diagnostic ne reproduit un jeton ni une URL signée. |
+| Secrets | Un jeton, un mot de passe ou un secret d'application ne s'écrit jamais dans le dépôt, un snapshot, un diagnostic ou un journal ; il vit dans le trousseau du système ou l'environnement du runner, et se révoque. Quand le provider en propose, un mot de passe d'application DEVRAIT remplacer celui du compte *(v2.19)*. Aucun `message` de diagnostic ne reproduit un jeton ni une URL signée. |
 | TLS | Un provider distant se joint en TLS (`https:`), WebDAV compris ; un serveur WebDAV en `http:` est refusé. La vérification du certificat n'est jamais désactivée et aucun identifiant ne part en clair. |
+| Redirections *(v2.19)* | Les identifiants d'un provider (en-tête `Authorization`, jeton, cookie) ne sont **jamais** renvoyés à un autre hôte ou à un autre port que celui qui est configuré : une redirection vers l'un d'eux est suivie sans identifiants, ou refusée. |
+| Listing incomplet *(v2.19)* | Un dossier ou une collection que le provider ne peut pas lire (erreur, accès refusé), ou un fichier listé dont il ne peut pas connaître la taille (`size` est requis, §4.5), rend le snapshot `complete: false`. Le fichier ou le dossier n'est pas omis d'un snapshot complet, et aucune taille n'est inventée. Le marqueur d'un fichier non téléchargé a sa propre règle (§4.8, *Dossier synchronisé*). |
 | Webhook | Un webhook est un **déclencheur** : son corps n'est jamais une source de vérité. Sa signature (HMAC-SHA256 du corps brut : `X-Dropbox-Signature` pour Dropbox) se vérifie **avant** toute action, sur les octets reçus, par une comparaison **en temps constant** ; une signature absente ou invalide est rejetée. Quand le provider horodate la notification, elle est refusée au-delà de 5 minutes d'écart. L'idempotence (invariant 6) borne le rejeu : une notification rejouée provoque au pire une ingestion de plus, jamais un changement. |
 | Ce que le snapshot publié ne dit pas | `source` (racine du dossier source, révision du provider) ne figure jamais dans le snapshot publié (§4.11, *projection publiable*). Un identifiant de fichier (`identity`) y figure, car le diff en a besoin ; un consommateur qui versionne son snapshot publié dans un dépôt **public** retire `identity` de son exemplaire versionné — le diff retombe alors sur le contenu (§4.7, étape 4). `publishable()` ne le fait pas à sa place. |
 
@@ -1963,6 +1967,8 @@ Certains fichiers n'entrent jamais dans un snapshot, et leur présence n'est jam
 - un consommateur PEUT ajouter ses propres exclusions (`_todo/`, `_drafts/`…). Elles modifient le contenu du snapshot : il DEVRAIT les documenter.
 
 **Exclusions recommandées** *(v2.17)*. La racine d'un corpus n'est pas toujours un corpus : un dossier `node_modules/`, une `Library/` ou une archive posés sous la racine deviendraient des entrées `other`, toutes lues, hachées (§4.4) et publiées. Un consommateur DEVRAIT, sauf besoin documenté, exclure : tout segment `node_modules` ou `__MACOSX`, les fichiers `*.tmp`, `*.part` et `~$*` (verrous et fichiers temporaires d'éditeurs), et limiter les entrées `other` **hors** `media/` — que ni un adaptateur ni la validation ne lisent — à une liste blanche d'extensions qu'il documente. Ces exclusions sont les siennes : elles modifient le contenu du snapshot, donc son `id`, et ne font l'objet d'aucune fixture.
+
+Un provider filesystem traduit le marqueur iCloud `.<nom>.icloud` en `<nom>` **avant** d'appliquer ces exclusions (§4.8, *Dossier synchronisé*) *(v2.19)*.
 
 L'exclusion s'évalue **avant** la validité : un chemin exclu disparaît sans diagnostic, même s'il est invalide (`Icon\r` contient un caractère de contrôle). Un chemin non exclu et invalide produit `entry-path-invalid` (§4.10). Dans un snapshot, une entrée dont le chemin relève d'une exclusion est non conforme et produit elle aussi `entry-path-invalid`.
 
@@ -2009,8 +2015,9 @@ Une entrée porte un objet `hashes` : `{ "<algorithme>": "<valeur>" }`.
 |---|---|
 | `sha256` | SHA-256 des octets du fichier, en hexadécimal minuscule (64 caractères). |
 | `dropbox` | *Content hash* Dropbox : découper le fichier en blocs de 4 194 304 octets (le dernier peut être plus court), calculer le SHA-256 de chaque bloc, concaténer les **digests binaires** (32 octets chacun), calculer le SHA-256 de cette concaténation ; hexadécimal minuscule. Un fichier vide n'a aucun bloc : son hash est le SHA-256 de la chaîne vide, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`. |
-| `x-<nom>` | Tout autre algorithme est préfixé `x-` (`x-etag`, `x-md5`) : valeur opaque, comparée à l'identique, comparable seulement à elle-même. Un ETag s'enregistre tel que le serveur le rend, guillemets compris. |
+| `x-<nom>` | Tout autre algorithme est préfixé `x-` (`x-etag`, `x-md5`) : valeur opaque, comparée à l'identique, comparable seulement à elle-même. Un ETag s'enregistre tel que le serveur le rend, guillemets compris. Un ETag **faible** (préfixe `W/`) ne garantit pas l'identité des octets : il NE DOIT PAS être enregistré et vaut un ETag absent *(v2.19)*. |
 
+- *(v2.19)* Quand le provider ne fournit aucun hash pour une entrée matérialisée (ETag faible ou absent, par exemple), l'outil calcule les hashes sur les octets lus — alors pour **toutes** les entrées non originales, qui gardent ainsi le même jeu d'algorithmes —, ou laisse l'entrée sans hash : `entry-hash-missing` (§4.10) bloque la publication. Il n'en déduit jamais un de la taille ou de la date.
 - Une entrée **matérialisée** DOIT porter au moins un hash. Une entrée `placeholder` (présente à la source mais non matérialisée) ou `conflict` (en conflit de version, §4.5) PEUT n'en porter aucun.
 - Un outil qui lit les octets d'une entrée DOIT les vérifier contre son hash : le premier algorithme enregistré qu'elle porte, `sha256` puis `dropbox` (une valeur `x-*` est opaque et ne se vérifie pas). Un écart signe un fichier modifié entre le listing et la lecture : le snapshot n'est pas publiable, et un nouveau listing s'impose. La validation le signale par `entry-hash-mismatch` (§4.10) ; la garde en tire ses propres conséquences (§4.11).
 - Pour comparer deux entrées, l'ordre de préférence est `sha256`, puis `dropbox`, puis les `x-*` par ordre alphabétique (octets UTF-8). On retient le **premier algorithme présent sur les deux entrées** : lui seul décide, même si un algorithme suivant diverge. Dans un snapshot, un nom d'algorithme ni enregistré ni préfixé `x-` rend l'entrée invalide (`entry-invalid`, §4.5).
@@ -2125,6 +2132,24 @@ Les entrées y figurent telles qu'en snapshot, champs informatifs compris. L'alg
 
 Une première publication (`base: null`) range toutes les entrées de `target` en `added`. Le changeset ne dit rien de la validité du contenu : c'est le rôle de la validation (§4.10) et de la garde (§4.11).
 
+#### Changer de provider *(introduit v2.19)*
+
+Changer la source d'un site ne demande aucun format nouveau : le premier diff va du dernier snapshot publié, tiré de l'ancienne source, au premier snapshot de la nouvelle. Son résultat découle des étapes ci-dessus et des algorithmes que les deux snapshots partagent (§4.4).
+
+| Nouveau snapshot, face à une base `dropbox` | Premier diff, mêmes octets aux mêmes chemins, entrées matérialisées |
+|---|---|
+| calcule `dropbox`, avec ou sans `sha256` (dossier synchronisé, §4.8) | **vide** : ni ajout, ni modification, ni suppression, ni diagnostic. L'`id` change si le jeu d'algorithmes change (§4.6), et `identity` présent d'un seul côté n'entre pas dans la comparaison d'un même chemin (étape 1) |
+| aucun algorithme commun (`x-etag` seul, WebDAV) | chaque entrée de même `kind` et de même `size` est `modified`, avec `hash-incomparable` |
+
+| Règle | Description |
+|---|---|
+| Algorithmes | Le nouveau provider DEVRAIT calculer au moins un algorithme que porte le dernier snapshot publié (§4.6). |
+| Source intacte | Le changement ne modifie, ne déplace ni ne supprime rien dans l'ancienne source : le corpus est **copié** vers la nouvelle. |
+| Un seul geste | La source active d'un site change en une seule opération de configuration. Un site n'a **jamais deux sources actives** : ni fusion, ni alternance, ni repli automatique sur l'ancienne quand la nouvelle échoue (la révision publiée reste servie, invariant 4). |
+| Premier diff | La validation (§4.10) et la garde (§4.11) s'appliquent comme à tout diff : une copie partielle y apparaît en suppressions. Un curseur de l'ancien provider (§4.8) et un cache de hash (§4.4) ne se reprennent pas. |
+
+`fixtures/ingestion/diff/provider-change.json` couvre le diff vide, `diff/incomparable.json` l'absence d'algorithme commun.
+
 ### 4.8 — ProviderCapabilities v1
 
 Tous les providers ne savent pas tout faire. Un provider déclare ses capacités ; le pipeline s'y adapte.
@@ -2171,7 +2196,7 @@ Un changement du provider qui porte sur un chemin **exclu** (§4.2) n'entre pas 
 
 **Équivalence.** `S'` DOIT avoir exactement l'`id` (§4.6) d'un listing complet de la même source au même instant (invariant 6). Un outil qui reconstruit DEVRAIT confronter périodiquement `S'` à un listing complet — quotidien, par exemple — pour détecter une dérive. Sans ce mode, `incrementalChanges` n'est qu'une optimisation du **déclenchement** : savoir qu'il y a quelque chose à relire ; le pipeline n'en dépend pas.
 
-La même propriété se teste sans provider : pour toute fixture `diff/<cas>.json`, `apply(base, expected)` redonne les entrées de `target` (`fixtures/ingestion/README.md`) — au choix d'algorithme près : une entrée jugée inchangée (§4.7, étape 1) garde sa version de `base`, y compris quand un algorithme que la comparaison n'a pas retenu diverge (seule `hash-preference` est concernée).
+La même propriété se teste sans provider : pour toute fixture `diff/<cas>.json`, `apply(base, expected)` redonne les entrées de `target` (`fixtures/ingestion/README.md`) — au choix d'algorithme près : une entrée jugée inchangée (§4.7, étape 1) garde sa version de `base`, y compris quand un algorithme que la comparaison n'a pas retenu diverge ou n'existe que d'un côté (`hash-preference` et `provider-change` sont concernées).
 
 #### Écriture de retour *(introduit v2.18)*
 
@@ -2192,8 +2217,25 @@ Valeurs de référence, indicatives :
 | Dropbox | `remoteRead`, `remoteWrite`, `incrementalChanges`, `stableIdentity`, `serverWebhook`, `hashAlgorithms: ["dropbox"]` |
 | WebDAV | `remoteRead`, `remoteWrite`, `hashAlgorithms: ["x-etag"]` |
 | iCloud Drive (depuis un CMS) | `localRead`, `localWrite`, `clientChangeObservation`, `materializationAware`, `stableIdentity`, `hashAlgorithms: ["sha256"]` |
+| Dossier synchronisé lu par un runner *(v2.19)* | `localRead`, `localWrite`, `materializationAware`, `hashAlgorithms: ["sha256", "dropbox"]` (calculés sur les octets, comme pour un filesystem) ; ni `stableIdentity` ni `clientChangeObservation` |
 
 Google Drive relève du même contrat — identifiants stables, jeton de changements — et reste un provider cible au même titre que les autres.
+
+#### Dossier synchronisé lu sur un filesystem *(introduit v2.19)*
+
+Un client de synchronisation (iCloud Drive, application de bureau kDrive ou Dropbox, etc.) tient un dossier à jour sur une machine, et un runner le lit comme un dossier local. C'est un provider filesystem : les règles de §4.0 à §4.4 s'y appliquent. Il alimente un snapshot, hors de toute requête ; la production ne lit jamais ce dossier ni le service derrière lui (invariant 2).
+
+| Règle | Description |
+|---|---|
+| Matérialisation | Un fichier présent mais non téléchargé est soit **matérialisé avant d'être haché**, soit listé `state: "placeholder"`, sans hash. Il NE DOIT PAS être omis, ni haché comme un fichier vide. L'outil borne le délai : une matérialisation qui échoue ou le dépasse donne `placeholder`, donc `entry-not-materialized` (bloquant), **jamais une suppression**. |
+| Taille d'un `placeholder` | `size` est la taille du fichier quand le provider la connaît, `0` sinon ; jamais celle d'un marqueur qui le remplace. |
+| Marqueur iCloud | Avant macOS Sonoma, un fichier non téléchargé `photo.jpg` apparaît sous le nom `.photo.jpg.icloud`. Tout provider filesystem lit un fichier nommé `.<nom>.icloud` (`<nom>` non vide) comme le fichier `<nom>` du même dossier, **avant** d'appliquer les exclusions (§4.2) : sans cela, le segment à point ferait disparaître le fichier, et le diff le lirait comme supprimé. Le chemin obtenu suit les règles ordinaires — matérialisation ci-dessus, exclusion comprise (`..DS_Store.icloud` désigne `.DS_Store`, exclu). Si `<nom>` est aussi présent, lui seul fait l'entrée. |
+| Illisible ou absent | Un dossier illisible ou dont le système refuse l'accès rend le snapshot `complete: false` (§4.0). Un dossier **racine absent** n'est pas un corpus vide : c'est une erreur, et aucune ingestion n'a lieu. |
+| Quiétude | Sans curseur, l'outil ne fige un snapshot qu'après **deux relevés successifs identiques** (chemin, taille, date de modification), séparés d'un délai qu'il choisit. Tant qu'ils diffèrent, il recommence ; au-delà de sa borne, la tentative échoue et rien n'est publié. La vérification des octets lus (§4.4) reste due. La quiétude ne prouve pas que la synchronisation est terminée : la validation et la garde restent les filets. |
+| Identité | Le provider NE DOIT PAS renseigner `identity` à partir d'un numéro d'inode ou d'un identifiant qui ne survit pas à une nouvelle synchronisation. |
+| Conflits | Un provider qui ne peut pas voir les versions concurrentes (celles d'iCloud ne sont visibles que par les API d'Apple) le **dit dans sa documentation** ; il n'invente pas l'état `conflict`. Une copie que le client de synchronisation pose à côté de l'original est un fichier comme un autre, sauf signal que le provider sait reconnaître. |
+
+`fixtures/ingestion/providers/icloud.json` couvre le marqueur iCloud. La quiétude, la matérialisation réussie et l'accès refusé dépendent de la plateforme : sans fixture.
 
 ### 4.9 — PublicationState
 
@@ -2398,6 +2440,7 @@ Ces exemples montrent comment des providers réels se projettent sur le contrat.
 | Chemins | `path_display` n'est fiable qu'en son dernier segment : la casse des dossiers se reconstruit depuis leurs propres entrées, puis NFC. |
 | Exclusions | `.dropbox` et `.dropbox.cache` tombent sous §4.2. |
 | Écriture de retour | `files/upload` en mode `overwrite` vers `_responses/<chemin de la série>/poll.json` : le fichier est remplacé d'un coup. Demande la portée `files.content.write` (§4.0, §4.8). L'écriture revient par le curseur comme tout changement ; son chemin est exclu (§4.2), elle ne déclenche rien. |
+| Application | l'application Dropbox (identifiant et secret) appartient à celui qui exploite le site : une implémentation n'en partage pas une entre les sites. |
 | Conflit | la détection des conflits incombe au provider : une « copie en conflit » Dropbox est le signal qu'il traduit en entrée `state: "conflict"` (`entry-conflict`, §4.5), et la publication passe à l'état `conflict` (§4.9). |
 | Webhook | simple **déclencheur** : la notification ne porte aucun contenu ; sa signature (`X-Dropbox-Signature`, HMAC-SHA256 du corps avec le secret de l'application) se vérifie avant toute action, en temps constant (§4.0), puis une ingestion démarre. Aucune lecture Dropbox au runtime. |
 
@@ -2419,10 +2462,26 @@ L'identifiant d'un tel snapshot ne porte que l'algorithme `dropbox` ; recalculer
 | Taille, date | `getcontentlength` → `size`, `getlastmodified` → `modifiedAt`. |
 | Changements | aucun mécanisme standard : réconciliation périodique par listing complet. Sans identité stable, les déplacements ne s'infèrent que par contenu. |
 | Lecture | `GET`. |
+| Authentification *(v2.19)* | HTTP Basic sur TLS, avec un mot de passe d'application plutôt que celui du compte quand le serveur en propose (§4.0, *Secrets*). |
+| ETag faible ou absent | pas de `x-etag` pour l'entrée (§4.4) : l'outil hache les octets lus, ou l'entrée reste sans hash et la publication est bloquée (`entry-hash-missing`). |
+| Taille absente | un fichier sans `getcontentlength` rend le listing incomplet : `complete: false` (§4.0). |
+| Redirection | les identifiants ne suivent jamais vers un autre hôte (§4.0). |
+| Collection illisible | un `PROPFIND` refusé ou en erreur sur une collection, y compris comme statut d'une réponse `207` : `complete: false` (§4.0). |
+
+#### kDrive (Infomaniak)
+
+Deux voies, au choix du consommateur *(v2.19)* :
+
+| Voie | Projection |
+|---|---|
+| Dossier local | le dossier de l'application kDrive sur la machine du runner : un dossier synchronisé (§4.8). La forme qu'y prennent les fichiers non téléchargés n'a **pas été éprouvée**. |
+| WebDAV | `https://<ID kDrive>.connect.kdrive.infomaniak.com/<dossier>` ; l'identifiant du kDrive est le nombre qui suit `/drive/` dans son adresse web. Utilisateur : l'e-mail du compte Infomaniak ; mot de passe d'application. La projection WebDAV ci-dessus s'applique. |
+
+Limites relevées le 2026-12-27 dans l'aide d'Infomaniak ([FAQ 2409](https://www.infomaniak.com/fr/support/faq/2409/se-connecter-a-kdrive-par-webdav), [FAQ 2504](https://www.infomaniak.com/fr/support/faq/2504)) : WebDAV est indisponible avec kSuite Free et Standard et avec my kSuite et my kSuite+ ; Infomaniak n'apporte pas d'aide pour les logiciels externes, dont la mise en place reste sous la responsabilité de l'utilisateur, et conseille WebDAV pour des usages ponctuels. **Non éprouvé** : la forme des ETags de kDrive (fort, faible ou absent) et la réponse à `Depth: infinity`.
 
 #### iCloud Drive (depuis un CMS)
 
-iCloud Drive n'offre pas d'API serveur : les changements ne s'observent que depuis une application cliente (`clientChangeObservation`). Un fichier peut y être présent sans être téléchargé : il entre au snapshot en `state: "placeholder"`, sans hash, et bloque la publication (`entry-not-materialized`) jusqu'à sa matérialisation. Des versions concurrentes d'un même fichier sont signalées par le provider en `state: "conflict"` (`entry-conflict`). Les hashes (`sha256`) se calculent localement sur les octets. L'application construit le snapshot et le transmet au pipeline d'ingestion : une fois ingéré, il se publie exactement comme un snapshot Dropbox, et l'infrastructure de production ne lit jamais iCloud.
+iCloud Drive n'offre pas d'API serveur : les changements ne s'observent que depuis une application cliente (`clientChangeObservation`). Un fichier peut y être présent sans être téléchargé : il entre au snapshot en `state: "placeholder"`, sans hash, et bloque la publication (`entry-not-materialized`) jusqu'à sa matérialisation. Des versions concurrentes d'un même fichier, qu'une application voit par les API d'Apple, sont signalées par le provider en `state: "conflict"` (`entry-conflict`). Les hashes (`sha256`) se calculent localement sur les octets. L'application construit le snapshot et le transmet au pipeline d'ingestion : une fois ingéré, il se publie exactement comme un snapshot Dropbox, et l'infrastructure de production ne lit jamais iCloud. Un runner sur un Mac peut aussi lire le dossier iCloud Drive comme un dossier synchronisé (§4.8) *(v2.19)*.
 
 ---
 
@@ -3611,6 +3670,31 @@ Le site `mathieu-drouet.com`, dont ce profil est issu, écrivait `download: true
 ---
 
 ## Changelog
+
+### 2.19-draft — 2026-12-27
+
+La v1 de l'écosystème prend iCloud Drive comme source éditoriale (décision du propriétaire) ; Dropbox vient ensuite, WebDAV et kDrive se précisent. Jusqu'ici la couche 4 ne décrivait iCloud que lu par une application, et rien ne disait ce qu'un runner doit faire d'un dossier synchronisé, ni ce qui arrive quand un site change de source.
+
+#### Dossier synchronisé, changement de provider, WebDAV et kDrive (§0.5, §4.0, §4.2, §4.4, §4.7, §4.8, §4.13)
+
+**Ajouts** :
+- **§4.8 (*Dossier synchronisé lu sur un filesystem*)** : matérialisation ou `placeholder`, marqueur iCloud `.<nom>.icloud` lu comme `<nom>` avant les exclusions, dossier illisible (`complete: false`) et racine absente (pas d'ingestion), quiétude par deux relevés identiques, pas d'`identity` instable, conflits invisibles documentés ; capacités de référence. §4.2 y renvoie.
+- **§4.7 (*Changer de provider*)** : diff vide quand un algorithme est partagé et les octets sont les mêmes, `hash-incomparable` sinon ; ancienne source intacte, un seul geste, jamais deux sources actives.
+- **§4.0** : redirections sans identifiants vers un autre hôte ou port ; dossier illisible ou taille inconnue : `complete: false` ; mot de passe d'application (DEVRAIT).
+- **§4.4** : un ETag faible vaut absent ; sans hash fourni, hacher les octets (toutes les entrées non originales) ou laisser `entry-hash-missing`.
+- **§4.13** (non normatif) : WebDAV complété ; projection kDrive (dossier local ou WebDAV) ; l'application Dropbox appartient à celui qui exploite le site ; iCloud Drive renvoie au dossier synchronisé.
+
+**Décisions normatives** :
+- **Aucun provider n'est normatif.** Le choix d'iCloud Drive pour la v1 est une décision de produit : le contrat reste celui des providers.
+- **`placeholder` plutôt qu'omission.** Écartées : omettre un fichier non téléchargé (lu comme une suppression) ; le hacher comme vide (lu comme une modification vers un fichier vide, et publié). Écartée aussi : exiger la matérialisation, qu'un runner hors ligne ne peut pas garantir.
+- **Le marqueur iCloud se traduit dans le provider**, pas dans les exclusions de §4.2 : un snapshot qui porte `.photo.jpg.icloud` reste invalide (`entry-path-invalid`). La règle vaut pour tout provider filesystem, qui n'a pas à deviner d'où vient le dossier, et pour les fixtures.
+- **Quiétude par deux relevés.** Écartée : un simple délai d'attente, qui ne constate rien.
+- **Un seul geste, une seule source active.** Écartés : la lecture de deux sources et leur fusion, ou le repli automatique sur l'ancienne, qui republierait un état périmé.
+- **ETag faible ignoré.** Écarté : l'enregistrer tel quel, qui donnerait « inchangé » à des octets différents. Écartée aussi : un hash tiré de la taille et de la date.
+
+**Rupture assumée** : un fichier réellement nommé `.<nom>.icloud`, jusqu'ici exclu comme tout fichier à point, devient l'entrée `<nom>` en `placeholder` et bloque la publication. Un outil WebDAV qui enregistrait un ETag faible change d'`id`, et son premier diff peut donner `hash-incomparable`.
+
+**Fixtures** : `providers/icloud.json`, avec un champ facultatif `expected.placeholders` ; `diff/provider-change.json` (base `dropbox` avec `identity`, cible `sha256` et `dropbox` sans : changeset vide). La propriété de recomposition `apply(base, diff)` se compare sur `path`, `kind` et `size` pour ce cas comme pour `hash-preference` : un test qui ne nommait que celui-ci doit l'ajouter. Les autres fixtures sont inchangées ; les règles WebDAV et de quiétude dépendent d'un serveur ou de la plateforme et n'en ont pas.
 
 ### 2.18-draft — 2026-11-18
 
