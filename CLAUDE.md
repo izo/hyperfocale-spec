@@ -10,14 +10,14 @@ Dépôt de **spécification uniquement** — pas de code, pas de build, pas de d
 >
 > `spec-hyperfocale.md` est **la source de vérité unique** du format Hyperfocale. Toutes les implémentations (plugin Astro, site mathieu-drouet.com, exporter Lightroom, projet Recipes) suivent cette spec — elles ne la précèdent pas. Toute évolution du format passe par une modification ici, en premier.
 >
-> Version courante : **2.19-draft** (révisée le 2026-12-27). Le header de `spec-hyperfocale.md` fait foi — cette ligne dérive (constatée 6 versions en retard le 2026-08-22) : la resynchroniser à chaque bump.
+> Version courante : **2.20-draft** (révisée le 2026-12-27). Le header de `spec-hyperfocale.md` fait foi — cette ligne dérive (constatée 6 versions en retard le 2026-08-22) : la resynchroniser à chaque bump.
 
 ## Contenu
 
 - `spec-hyperfocale.md` — spec complète du format de contenu Hyperfocale (couches 1 à 4)
 - `README.md` — présentation du projet (tableau Écosystème avec la version du plugin, ligne Statut avec la version de la spec)
 - `AGENTS.md` — miroir de ce fichier pour les agents non-Claude : le tenir synchronisé (règles, ligne de version)
-- `fixtures/ingestion/` — fixtures de conformité de la couche 4 (corpus, snapshots, validations, diffs, gardes, identifiants, chemins, providers, vecteurs de hash) ; leur format est dans `fixtures/ingestion/README.md`
+- `fixtures/ingestion/` — fixtures de conformité de la couche 4 (corpus, snapshots, validations, diffs, gardes, identifiants, chemins, providers, racines du corpus, vecteurs de hash) ; leur format est dans `fixtures/ingestion/README.md`
 - `fixtures/format/` — fixtures de conformité des fonctions pures de la couche 1 (tri des séries, parent d'une série, routes) ; format dans `fixtures/format/README.md`
 - `fixtures/security/` — fixtures de conformité de la récupération d'URL (§1.12) : hôtes admis et adresses refusées ; format dans `fixtures/security/README.md`
 

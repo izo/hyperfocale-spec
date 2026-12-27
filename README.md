@@ -17,6 +17,8 @@ bretagne-2024/
     └── ...
 ```
 
+Un corpus peut dire où vivent ses séries et ses pages dans un fichier `hyperfocale.json` à sa racine (§1.13) ; les dossiers dont le nom commence par `_` ne sont jamais publiés.
+
 Deux champs suffisent pour être valide :
 
 ```yaml
@@ -73,4 +75,4 @@ Le travail qui **précède** la publication — projets, originaux (RAW, sidecar
 
 ## Statut
 
-`v2.19-draft` — spécification active, source de vérité canonique. Voir le **Changelog** en fin de `spec-hyperfocale.md` pour l'historique des révisions.
+`v2.20-draft` — spécification active, source de vérité canonique. Voir le **Changelog** en fin de `spec-hyperfocale.md` pour l'historique des révisions.
