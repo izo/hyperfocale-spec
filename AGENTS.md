@@ -44,7 +44,7 @@ Repérer les sections avec `grep -n '^## \|^### ' spec-hyperfocale.md` plutôt q
 - Header : version, date de révision, tableau des implémentations (résumé d'une ligne par implémentation)
 - §0 spec générique (normative, autosuffisante) → §0.5 état détaillé des implémentations
 - Couches 1 (format), 2 (adaptateurs), 3 (composants UI), 4 (ingestion — §4.12 décrit les fixtures)
-- Annexes, dont l'Annexe G : profils G.1 à G.11, extensions hors noyau ; G.12 n'est plus qu'un renvoi vers Hyperfocus ; G.13 (Livraison) s'ajoute à une série, sans preset
+- Annexes, dont l'Annexe G : profils G.1 à G.10, extensions hors noyau ; G.11 explique comment créer un profil ; G.12 n'est plus qu'un renvoi vers Hyperfocus ; G.13 (Livraison) s'ajoute à une série, sans preset
 - Changelog en fin de fichier, entrée la plus récente en tête ; chaque entrée : `### <version> — <date>`, puis `**Ajouts**`, `**Décisions normatives**` (alternatives écartées et pourquoi), et l'impact sur les fixtures
 
 ## Versioning de la spec
@@ -58,13 +58,30 @@ Un bump touche, dans le même commit : header (`**Version**` et `**Dernière ré
 
 - Ne pas créer d'autres fichiers que `spec-hyperfocale.md`, `README.md`, `CLAUDE.md`, `AGENTS.md` — et `fixtures/`, qui porte les fixtures de conformité cross-language (décision epic #23 : la spec possède les fixtures que TypeScript et Swift doivent passer)
 - Ne pas générer de code d'implémentation dans ce repo — y compris dans `fixtures/` : les valeurs attendues se calculent avec un script jetable hors dépôt, jamais commité
-- Toute évolution du contrat de la couche 4 met à jour `fixtures/ingestion/` dans la même PR que la prose
+- Toute évolution du contrat de la couche 4 met à jour `fixtures/ingestion/` dans la même PR que la prose ; de même pour une règle de la couche 1 couverte par `fixtures/format/` ou `fixtures/security/`
+- Les fixtures d'ingestion s'enchaînent : toucher un fichier de `corpora/<nom>/` change ses hashes, donc `snapshots/<nom>.json` et son `id`, puis `publishable/` et `validation/` qui s'en servent. Un nouveau diagnostic demande un corpus `invalid-<code>` et une ligne dans les tableaux de `fixtures/ingestion/README.md`
 - Toute modification de la spec doit rester cohérente avec la section 0 (spec générique)
+
+## Vérifications avant commit
+
+Aucun build ni test ici : les fixtures s'exécutent dans les implémentations. Deux contrôles à faire à la main.
+
+JSON des fixtures lisible (hors `corpora/`, dont certains fichiers sont invalides exprès) — aucune sortie attendue :
+
+```bash
+find fixtures -name '*.json' -not -path '*/corpora/*' -exec sh -c 'for f; do python3 -m json.tool "$f" >/dev/null || echo "$f"; done' _ {} +
+```
+
+Fixtures écartées par un gitignore global — aucune sortie attendue. Un motif contre les copies iCloud (`* [2-9].*`) masque les fixtures `conflicted-copy` (`index 2.md`, `voyage 2/`), qui manquent alors au commit sans avertissement ; les ajouter avec `git add -f` :
+
+```bash
+git status --short --ignored fixtures
+```
 
 ## Workflow
 
 - Mise à jour de ce fichier : reporter la même modification dans `CLAUDE.md`
 - Pattern de commit : `type(spec): message` + PR via `gh pr create`
-- Avant toute modification : lire `spec-hyperfocale.md` en entier. Le fichier dépasse la limite de Read : le lire par tranches de 950 lignes au plus (`offset` et `limit`), jusqu'à la dernière ligne. `wc -l spec-hyperfocale.md` donne la taille ; ne pas la recopier ici, elle dérive
-- À chaque release du plugin Astro : mettre à jour §0.5, le header (ligne plugin) et le README. Version réelle : `gh api -H "Accept: application/vnd.github.raw" repos/izo/hyperfocale-astro-plugins/contents/CHANGELOG.md` (CHANGELOG à la racine — le repo n'est pas un monorepo `packages/`)
+- Avant toute modification : lire `spec-hyperfocale.md` en entier. Le fichier dépasse la limite de Read (25 000 tokens par appel, pas un nombre de lignes) : le lire par tranches de 300 lignes au plus (`offset` et `limit`), jusqu'à la dernière ligne. `wc -l spec-hyperfocale.md` donne la taille ; ne pas la recopier ici, elle dérive
+- À chaque release du plugin Astro : mettre à jour §0.5, le header (ligne plugin) et le README. Version réelle : `gh api -H "Accept: application/vnd.github.raw" repos/izo/hyperfocale-astro-plugins/contents/CHANGELOG.md` (CHANGELOG à la racine — le repo n'est pas un monorepo `packages/`). Le CHANGELOG peut être en avance sur npm : vérifier la version publiée avec `npm view @regrets/hyperfocale version` avant d'écrire « publiée sur npm »
 - Bump de version uniquement sur changement normatif de la spec (format ou couche 4 ingestion) — une mise à jour §0.5 seule ne bumpe pas (commits `docs(0.5): ...` sans bump)
